@@ -1,4 +1,11 @@
-# INTEGRACION.md — Sistema v0.23.1
+# INTEGRACION.md — Sistema v0.24
+
+## v0.24 · modo oscuro
+- Archivos nuevos: `app/tema.js` (`TEMAS`, `temaEfectivo`, `preferenciaTema`, `aplicarTema`, `fijarTema`, `escucharCambiosDelEquipo`), `app/tema-oscuro-base.css` (variables y ajustes a mano), `app/tema-oscuro.css` (GENERADO), `herramientas/generar-tema-oscuro.mjs`, `pruebas/tema-oscuro.test.mjs`.
+- Preferencia `env_tema` en localStorage: `claro` (defecto) | `oscuro` | `auto`. El tema se ve como `html[data-tema="oscuro"]`. `index.html` lo aplica con un script mínimo en el `<head>` (antes del CSS) y actualiza `meta theme-color`.
+- `app/tema-oscuro.css` va enlazado último en `index.html` y en la lista de `sw.js`; envuelve todo en `@media screen` (no se oscurece al imprimir). **Toda regla CSS nueva con colores fijos (hex) se oscurece sola al correr `construir.sh`**; los colores con `var(--…)` siguen las variables de `tema-oscuro-base.css`.
+- Configuración › Apariencia: acción `tema` (`data-t`) en `vistas.js`, `ctx.elegirTema` en `sistema.js`.
+- Terreno y `paquete-conexion/` no cambian; el módulo puede leer `env_tema` (misma origen) cuando tenga tema oscuro.
 
 ## v0.23.1
 - Solo presentación de Monografías (`pasos.js`: `navHtml` con pastillas; `monografias.css`) y selectores de `estilo-documento.css`. Sin cambios de datos.

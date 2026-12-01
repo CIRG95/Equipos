@@ -1,6 +1,7 @@
 #!/bin/sh
 # Arma sistema-app.js (script clásico) desde app/, compartido/ y modulos/.
 # Pasos: 1) node --check a cada .js  2) pruebas de cálculo (pruebas/*.test.mjs)  3) esbuild
+#        3b) app/tema-oscuro.css se genera de los demás CSS (v0.24)
 #        4) sw.js toma la versión de app/version.js  5) version.json para el aviso de subida incompleta
 #        6) paquetes para la app de Terreno: pronóstico (paquete-pronostico/) y conexión (paquete-conexion/)
 # Requiere Node 20+ y esbuild (npx lo baja solo).
@@ -9,6 +10,7 @@ cd "$(dirname "$0")"
 for f in app/*.js compartido/*.js modulos/*/*.js; do
   cp "$f" /tmp/_chk.mjs && node --check /tmp/_chk.mjs || { echo "Error de sintaxis en $f"; exit 1; }
 done
+node herramientas/generar-tema-oscuro.mjs
 node --test pruebas/*.test.mjs > /tmp/_pruebas.txt 2>&1 || { cat /tmp/_pruebas.txt; echo "Fallaron pruebas: no se arma."; exit 1; }
 grep -E "^# (pass|fail)" /tmp/_pruebas.txt
 # v0.11.4: sin espacios ni comentarios. v0.21.1: también acorta las variables internas (--minify), pero

@@ -9,6 +9,7 @@ import { resolverUrlTerreno } from './url-terreno.js';
 import { COLORES_MARCA, NOMBRE_ROL_PERSONA, ROLES } from './catalogo.js';
 import { VERSION_SISTEMA, MODULOS_INCLUIDOS } from './version.js';
 import { vacio } from './vistas-ui.js';
+import { TEMAS, NOMBRE_TEMA, preferenciaTema } from './tema.js';
 import { obtener } from '../compartido/almacen.js';
 import { configEfectiva, TIPOS_ITEM } from '../compartido/plantillas-terreno.js';
 import { CATEGORIAS_TRABAJO } from './catalogo.js';
@@ -50,6 +51,7 @@ export async function configuracion(ctx) {
   const gestiona = ctx.rol !== 'terreno';
   const n = estadoNube();
   const modo = leerLS('env_modo', 'auto');
+  const tema = preferenciaTema();
   const urlGuardada = leerLS('env_terreno_url', '');
   return `<div class="sis-cab"><div><h1>Configuración</h1><span class="sis-tenue">Ajustes del Sistema en este equipo y vinculación con la app de Terreno.</span></div></div>
     <div class="cfg-grilla">

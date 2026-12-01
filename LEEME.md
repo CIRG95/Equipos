@@ -1,4 +1,13 @@
-# Sistema de trabajo — v0.23.1 · Terreno 0.9.1
+# Sistema de trabajo — v0.24 · Terreno 0.9.1
+
+## Qué cambia en v0.24 (modo oscuro activable)
+Pedido por Camilo el 1-dic: «me gustaría que tuviera un modo oscuro activable».
+- **Configuración › Apariencia:** botones **Claro · Oscuro · Automático**. Claro es el aspecto de siempre y queda como valor por defecto; Automático sigue el modo del teléfono o del computador y cambia solo. La elección se guarda en este equipo (`env_tema`) y se aplica antes de pintar la pantalla, sin destello claro.
+- **Cómo se ve:** fondos y hojas en gris azulado oscuro, texto claro, bandas de título en el color de marca y los avisos de color (ámbar, rojo, verde, azul) como tintes oscuros. El mapa baja su brillo. Los **PDF, fichas exportadas y croquis no cambian** (siguen blancos, como documentos).
+- **Cómo está hecho:** `app/tema-oscuro.css` se **genera** con `herramientas/generar-tema-oscuro.mjs` a partir de los colores de todos los CSS (lo corre `construir.sh`); las variables y los ajustes a mano están en `app/tema-oscuro-base.css`. Una prueba avisa si el generado quedó desactualizado. `app/tema.js` guarda y aplica la elección.
+- Para volver atrás basta quitar el `<link>` de `app/tema-oscuro.css` en `index.html` y su entrada en `sw.js`.
+- **No se tocó Terreno** (`terreno/`): su tema oscuro sigue pendiente para su versión 1.0; leerá `env_tema` cuando se haga.
+- Pendiente: verlo en el teléfono y en el PC y anotar qué pantallas quedan raras (no se pudo abrir en un navegador desde aquí).
 
 ## Qué cambia en v0.23.1 (Monografías 0.8.1: Paso 1 como en el boceto)
 Camilo vio la v0.23 y no se parecía al lienzo.

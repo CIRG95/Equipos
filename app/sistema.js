@@ -17,6 +17,7 @@ import { iniciarPanelNube } from './nube-panel.js';
 import { VISTAS, AL_PINTAR, manejarEnvio, manejarClic, manejarCambio, avisosPara, marcarAvisoVisto } from './vistas.js';
 import { ROLES, textosTipos } from './catalogo.js';
 import { VERSION_SISTEMA, MODULOS_INCLUIDOS } from './version.js';
+import { aplicarTema, fijarTema, escucharCambiosDelEquipo, NOMBRE_TEMA } from './tema.js';
 import { revisarInstalacion, mostrarAvisoInstalacion } from './revision.js';
 
 window.ModuloEquipos = Equipos; // puerta de entrada para scripts clásicos (Terreno, más adelante)
@@ -52,6 +53,10 @@ function fijarModo(m) {
   avisar(`Modo ${NOMBRE_MODO[m]}`);
 }
 addEventListener('resize', aplicarModo);
+
+// ── Tema claro / oscuro / automático (v0.24): se elige en Configuración › Apariencia ──
+function elegirTema(t) { if (fijarTema(t)) avisar(`Tema ${NOMBRE_TEMA[t].toLowerCase()}`); }
+aplicarTema(); escucharCambiosDelEquipo();
 
 function avisar(texto) {
   const el = $('sis-aviso');
@@ -191,6 +196,7 @@ const ctx = () => ({
   marca: leerMarca(),
   cambiarMarca: async m => { escribir('env_marca', JSON.stringify(m)); aplicarMarca(); document.title = `${m.nombre} · Sistema v${VERSION_SISTEMA}`; await Administracion.guardarMarca(m).catch(e => console.warn(e)); },
   fijarModo,
+  elegirTema,
   abrirNube: () => $('sis-nube').click(),
   nombreRol: ROLES[selRol.value],
   nombrePersona: (selPersona.selectedOptions[0] && selPersona.value ? selPersona.selectedOptions[0].textContent : ''),

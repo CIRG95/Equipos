@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sistema de trabajo</title>
   <meta name="theme-color" content="#FFFFFF">
+  <!-- v0.24: tema oscuro elegido en Configuración. Se aplica aquí, antes de pintar, para evitar el destello claro (la lógica completa está en app/tema.js). -->
+  <script>try{var t=localStorage.getItem('env_tema');if(t==='oscuro'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.dataset.tema='oscuro';document.querySelector('meta[name="theme-color"]').setAttribute('content','#14171A');}}catch(e){}</script>
 
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="iconos/icono-192.png">
@@ -20,6 +22,7 @@
   <link rel="stylesheet" href="modulos/administracion/administracion.css">
   <link rel="stylesheet" href="modulos/planificacion/planificacion.css">
   <link rel="stylesheet" href="app/estilo-documento.css">
+  <link rel="stylesheet" href="app/tema-oscuro.css">
 </head>
 <body>
   <header class="sis-header">

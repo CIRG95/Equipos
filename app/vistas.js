@@ -293,6 +293,7 @@ export async function manejarClic(boton, ctx) {
     }
     case 'cerrar-vincular': ctx.estado.vincular = null; return true;
     case 'modo-pantalla': ctx.fijarModo(boton.dataset.m); return true;
+    case 'tema': ctx.elegirTema(boton.dataset.t); return true;
     case 'trabajo-mover': {
       const i = Number(boton.dataset.i), a = Number(boton.dataset.a);
       await guardarTrabajos(boton.dataset.id, ts => moverTrabajo(ts, i, i + a), ctx);

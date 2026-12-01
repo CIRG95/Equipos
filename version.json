@@ -1,6 +1,6 @@
 {
- "version": "0.23.1",
- "armado": "2026-11-25T20:08:10.977Z",
+ "version": "0.24",
+ "armado": "2026-12-01T20:37:40.812Z",
  "archivos": [
   "./index.html",
   "./sistema-app.js",
@@ -14,6 +14,7 @@
   "./modulos/administracion/administracion.css",
   "./modulos/planificacion/planificacion.css",
   "./app/estilo-documento.css",
+  "./app/tema-oscuro.css",
   "./iconos/icono-192.png",
   "./iconos/icono-512.png",
   "./iconos/icono-512-maskable.png",

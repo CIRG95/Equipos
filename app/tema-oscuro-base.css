@@ -1,0 +1,20 @@
+/* app/tema-oscuro-base.css — v0.24 · Parte escrita a mano del modo oscuro (la une herramientas/generar-tema-oscuro.mjs en app/tema-oscuro.css).
+   Antes de «AJUSTES»: variables que sustituyen a las de :root. Después: ajustes finos que deben ganarle a las reglas generadas.
+   El modo se elige en Configuración › Apariencia (Claro / Oscuro / Automático) y se guarda en env_tema. */
+html[data-tema="oscuro"]{
+  color-scheme:dark;
+  --bg:#14171A; --surface:#1D2125; --ink:#E6E4DE; --primary-dark:#E6E4DE; --muted:#A6ABB1;
+  --line:#3A3F45; --borde:#2E3338; --borde-suave:#262A2E; --danger:#F08A80; --ok:#4FC3B5;
+  --marca-suave:color-mix(in srgb, var(--marca) 24%, #1D2125);
+  --enlace:color-mix(in srgb, var(--marca) 45%, #FFFFFF);
+  --papel:#1D2125; --banda-tinta:#FFFFFF;
+}
+/* === AJUSTES === */
+html[data-tema="oscuro"] body{background:var(--bg); color:var(--ink);}
+html[data-tema="oscuro"] ::placeholder{color:#7C828A;}
+html[data-tema="oscuro"] input, html[data-tema="oscuro"] select, html[data-tema="oscuro"] textarea{color:var(--ink);}
+html[data-tema="oscuro"] input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), html[data-tema="oscuro"] select, html[data-tema="oscuro"] textarea{background-color:#14171A;}
+html[data-tema="oscuro"] hr{border-color:var(--borde);}
+html[data-tema="oscuro"] img{opacity:.92;}
+html[data-tema="oscuro"] .leaflet-container{background:#2A2F34;}
+html[data-tema="oscuro"] .leaflet-tile-pane{filter:brightness(.78) contrast(1.05);}

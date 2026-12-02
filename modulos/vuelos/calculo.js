@@ -84,7 +84,13 @@ export function calcularPlan(p) {
   const huellaLargo = gsd * d.pixelesAlto / 100;    // m, en el sentido del vuelo
   const sepFotos = huellaLargo * (1 - p.traslapeFrontal);
   const barrido = p.modo === 'lidar' && d.lidar ? 2 * p.altura * Math.tan(d.lidar.fovGrados / 2 * Math.PI / 180) : null;
-  const sepLineas = (barrido || huellaAncho) * (1 - p.traslapeLateral);
+  // v0.25: LiDAR y fotos tienen cada uno su traslape lateral (en el control DJI son dos). Con dos cámaras (L3) la franja de fotos es la de su
+  // campo de visión conjunto. Con LiDAR + cámara de franja ancha, el control espacia las líneas por lo que pida lo más exigente (la menor separación).
+  const traslapeLidar = p.traslapeLateralLidar ?? p.traslapeLateral;
+  const franjaFotos = d.fovFotosGrados ? 2 * p.altura * Math.tan(d.fovFotosGrados / 2 * Math.PI / 180) : huellaAncho;
+  const sepFotos2 = franjaFotos * (1 - p.traslapeLateral);
+  const sepLidar = barrido ? barrido * (1 - traslapeLidar) : null;
+  const sepLineas = barrido ? (d.fovFotosGrados ? Math.min(sepLidar, sepFotos2) : sepLidar) : sepFotos2;
 
   // Distancia. Corredor: pasadas paralelas al eje. Polígono: intersección real de las líneas. Sin área: aproximación.
   let area, distanciaLineas, nLineas, segmentos = [], rumbo = null, pasadas = null, girado = false;
@@ -142,9 +148,9 @@ export function calcularPlan(p) {
 
   // Detalle del cálculo de líneas (para mostrarlo y compararlo con DJI Pilot 2) y duración de la ruta como la muestra DJI:
   // recorrido de las líneas y traslados laterales a la velocidad de misión + un giro por cambio de línea + ~20 s fijos.
-  const franja = barrido || huellaAncho;
+  const franja = barrido || franjaFotos;
   const lado = semi => { const q = semi / sepLineas; return { semi, cociente: q, residuo: q - Math.floor(q + 1e-9), pasadas: pasadasPorLado(semi, sepLineas) }; };
-  const detalle = { franja, sepLineas, lados: p.eje && p.eje.length >= 2 ? { izq: lado(p.izq), der: lado(p.der) } : null };
+  const detalle = { franja, sepLineas, franjaFotos, sepFotos: sepFotos2, sepLidar, traslapeLidar, traslapeFotos: p.traslapeLateral, lados: p.eje && p.eje.length >= 2 ? { izq: lado(p.izq), der: lado(p.der) } : null };
   const segRutaDji = distancia / v + Math.max(0, nLineas - 1) * p.segGiro + 20;
 
   const intervalo = sepFotos / v;

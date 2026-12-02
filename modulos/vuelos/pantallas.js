@@ -438,7 +438,7 @@ export function montarPantallas(contenedor, ctx) {
     else if (nombre === 'gsd' && Number(valor) > 0) { P.porGsd = true; P.gsd = valor; ponerValor('altura', Math.round(alturaParaGsd(d, Number(valor)))); }
     else if (nombre === 'altura' && Number(valor) > 0) { P.porGsd = false; P.altura = valor; ponerValor('gsd', Math.round(gsdCm(d, Number(valor)) * 100) / 100); }
     else if (nombre === 'velocidad' && Number(valor) > 0) { P.velocidad = valor; const nota = raiz.querySelector('label[for="vu-velocidad"] small'); if (nota) nota.remove(); }
-    else if (['traslapeFrontal', 'traslapeLateral'].includes(nombre)) P[nombre] = valor;
+    else if (['traslapeFrontal', 'traslapeLateral', 'traslapeLateralLidar'].includes(nombre)) P[nombre] = valor;
     else return false;
     if (objetivo.dataset.espejo) ponerValor(nombre, valor);
     else if (objetivo.type === 'range') { const e = raiz.querySelector(`input[data-espejo="${nombre}"]`); if (e) e.value = valor; }
@@ -526,7 +526,7 @@ export function montarPantallas(contenedor, ctx) {
       if (t.name === 'familia') { const alt = alturaDe(h.params, dron()); const x = base.drones.find(d => (d.familia || d.id) === t.value); if (x) h.dronId = x.id; if (!h.params.porGsd) h.params.altura = String(Math.round(alt)); if (Number(h.params.velocidad) > dron().velocidadMaxMs) h.params.velocidad = ''; cambio(); await render(); return; }
       if (t.name === 'dronId') { h.dronId = t.value; cambio(); await render(); return; }
       if (t.hasAttribute('data-sector-sel')) { h.area.sel = Number(t.value); st.dibujo = null; cambio(); await render(); return; }
-      if (t.name === 'modo') { h.params.modo = t.value; if (t.value === 'lidar' && Number(h.params.traslapeLateral) > 60) h.params.traslapeLateral = '50'; if (t.value === 'foto' && Number(h.params.traslapeLateral) < 60) h.params.traslapeLateral = '70'; cambio(); await render(); return; }
+      if (t.name === 'modo') { h.params.modo = t.value; if (t.value === 'lidar' && (h.params.traslapeLateralLidar === undefined || h.params.traslapeLateralLidar === '')) h.params.traslapeLateralLidar = Number(h.params.traslapeLateral) > 60 ? '40' : h.params.traslapeLateral; if (t.value === 'foto' && Number(h.params.traslapeLateral) < 60) h.params.traslapeLateral = '70'; cambio(); await render(); return; }
       if (t.dataset.auto) {
         const a = h.area, k = t.dataset.auto;
         a.dm = a.dm || {}; a.auto = a.auto || {};

@@ -47,7 +47,8 @@ export function crearPasoVuelo(v) {
               ${deslizador('altura', 'Altura', Math.round(altura), { min: 15, max: 400, paso: 1, sufijo: 'm', nota: '(enlazada al GSD)' })}
             </div>
             ${deslizador('traslapeFrontal', 'Traslape frontal', P.traslapeFrontal, { min: 40, max: 90, paso: 1, sufijo: '%' })}
-            ${deslizador('traslapeLateral', 'Traslape lateral', P.traslapeLateral, { min: 20, max: 90, paso: 1, sufijo: '%' })}
+            ${P.modo === 'lidar' && d.lidar ? deslizador('traslapeLateralLidar', 'Traslape lateral LiDAR', P.traslapeLateralLidar === undefined || P.traslapeLateralLidar === '' ? P.traslapeLateral : P.traslapeLateralLidar, { min: 10, max: 90, paso: 1, sufijo: '%' }) : ''}
+            ${deslizador('traslapeLateral', P.modo === 'lidar' && d.lidar ? 'Traslape lateral visible' : 'Traslape lateral', P.traslapeLateral, { min: 20, max: 90, paso: 1, sufijo: '%' })}
             ${deslizador('velocidad', 'Velocidad', Math.min(vMax, Math.round((r ? r.velocidad : 5) * 10) / 10), { min: 1, max: vMax, paso: 0.1, sufijo: 'm/s', nota: P.velocidad === '' ? '(sugerida)' : '' })}
             <div class="vu-desl-pie" id="vu-vel-pie">${pieVelocidad(r)}</div>
             <details class="vu-detalles"><summary>Supuestos de terreno y cámara</summary>
@@ -224,7 +225,7 @@ export function crearPasoVuelo(v) {
     return `<section class="sis-tarjeta vu-calc-lineas"><h2>Detalle del cálculo</h2>
       <dl class="vu-tabla">
         ${fila(r.barrido ? 'Ancho de barrido LiDAR' : 'Franja = altura × ancho del sensor / focal', `${fmt(dt.franja, 1)} m`)}
-        ${fila(`Separación = franja × (1 − ${fmt(st.hoja.params.traslapeLateral, 0)} %)`, `${fmt(dt.sepLineas, 2)} m`)}
+        ${r.barrido && dt.sepLidar != null ? fila(`Separación LiDAR = barrido × (1 − ${fmt(dt.traslapeLidar * 100, 0)} %)`, `${fmt(dt.sepLidar, 1)} m`) + fila(`Separación fotos = franja ${fmt(dt.franjaFotos, 0)} m × (1 − ${fmt(dt.traslapeFotos * 100, 0)} %)`, `${fmt(dt.sepFotos, 1)} m`) + fila('Separación usada (la menor)', `${fmt(dt.sepLineas, 2)} m`) : fila(`Separación = franja × (1 − ${fmt(dt.traslapeFotos * 100, 0)} %)`, `${fmt(dt.sepLineas, 2)} m`)}
         ${fila(r.corredor ? 'Líneas (el eje no se vuela)' : 'Líneas', fmt(r.nLineas))}
       </dl>
       ${dt.lados ? `<div class="vu-tabla-scroll"><table class="vu-lados"><thead><tr><th>Lado</th><th>Semiancho / separación</th><th>Regla</th><th>Pasadas</th></tr></thead>

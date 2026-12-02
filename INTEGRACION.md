@@ -1,4 +1,10 @@
-# INTEGRACION.md — Sistema v0.24
+# INTEGRACION.md — Sistema v0.25
+
+## v0.25 · tiempos de vuelo calzados con el control (Matrice 400 + L3)
+- `modulos/vuelos/drones.js`: L3 con focal efectiva 14,03 mm (GSD 3,0 cm → 298,9 m) y barrido LiDAR de planificación 70° (la ficha dice 80°; `fovAnteriorGrados`). Nuevo `fovFotosGrados: 107` (dos cámaras).
+- `calculo.js`: `traslapeLateralLidar` opcional (si falta, se usa `traslapeLateral`, así los planes viejos no cambian). Con LiDAR + L3 la separación es la menor entre LiDAR y fotos. `detalle` suma `sepLidar`, `sepFotos`, `franjaFotos`.
+- `hoja.js`: parámetro `traslapeLateralLidar` (por defecto 40). `datos.js`: correcciones guardadas con el 80° antiguo se ignoran.
+- Prueba: `pruebas/vuelo-l3-control.test.mjs`.
 
 ## v0.24 · modo oscuro
 - Archivos nuevos: `app/tema.js` (`TEMAS`, `temaEfectivo`, `preferenciaTema`, `aplicarTema`, `fijarTema`, `escucharCambiosDelEquipo`), `app/tema-oscuro-base.css` (variables y ajustes a mano), `app/tema-oscuro.css` (GENERADO), `herramientas/generar-tema-oscuro.mjs`, `pruebas/tema-oscuro.test.mjs`.

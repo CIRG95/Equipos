@@ -10,7 +10,7 @@ import { simplificar, distPuntoSegmento } from './geom.js';
 const R_LAT = 110540, R_LON = 111320;
 
 export const PARAMS_INICIALES = {
-  modo: 'foto', porGsd: true, gsd: 2.5, altura: 100, traslapeFrontal: 80, traslapeLateral: 70,
+  modo: 'foto', porGsd: true, gsd: 2.5, altura: 100, traslapeFrontal: 80, traslapeLateral: 70, traslapeLateralLidar: 40,
   velocidad: '', exposicion: 1000, reserva: 25, minDespegue: 3, minCambio: 5, segGiro: 8,
 };
 
@@ -275,6 +275,8 @@ export function baseCalculo(hoja, d, extra = {}) {
   return {
     dron: d, modo: P.modo === 'lidar' && d.lidar ? 'lidar' : 'foto', altura: alturaDe(P, d),
     traslapeFrontal: (Number(P.traslapeFrontal) || 0) / 100, traslapeLateral: (Number(P.traslapeLateral) || 0) / 100,
+    // Planes anteriores no tienen traslape propio del LiDAR: siguen usando el lateral de siempre.
+    traslapeLateralLidar: P.traslapeLateralLidar === undefined || P.traslapeLateralLidar === '' ? undefined : (Number(P.traslapeLateralLidar) || 0) / 100,
     exposicion: 1 / (Number(P.exposicion) || 1000), reserva: (Number(P.reserva) || 0) / 100,
     minDespegue: Number(P.minDespegue) || 0, minCambio: Number(P.minCambio) || 0, segGiro: Number(P.segGiro) || 0,
     fotosEnLidar: false, ...extra,

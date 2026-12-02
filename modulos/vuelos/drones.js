@@ -30,16 +30,18 @@ export const DRONES_BASE = [
     lidar: { puntosPorSegundo: 240000, fovGrados: 70.4 },
   },
   {
-    // v0.11.1 · Matrice 400 + Zenmuse L3 (ficha DJI): RGB 4/3" de 100 MP (12288 × 8192), 28 mm equivalentes, FOV horizontal 62°.
-    // DJI no publica la focal real: 14,4 mm sale del FOV horizontal (17,3 mm / 2 / tan 31°) y calza con «GSD 3 cm a 300 m».
-    // LiDAR: 80° de FOV (escaneo lineal); pulsos 100, 350, 1000 o 2000 kHz (350 kHz para volar bajo 300 m).
+    // v0.11.1 · Matrice 400 + Zenmuse L3 (ficha DJI): RGB 4/3" de 100 MP (12288 × 8192), dos cámaras RGB que juntas cubren 107°.
+    // v0.25 · Calzado con DJI Pilot 2 (GSD 3,0 cm → 298,9 m; antes 307 m con 14,4 mm): focal efectiva 14,03 mm. DJI no publica la focal real.
+    // LiDAR: la ficha da 80° (escaneo lineal), pero Pilot 2 espacia las líneas con un barrido útil de 70° (con 40 % lateral y 15 m/s
+    // la ruta de un caso real salió 4 h 11 min igual que en el control). Se guarda el 80° anterior para ignorar correcciones viejas iguales a él.
+    // Fotos: las dos cámaras forman una franja de 107° (fovFotosGrados): el traslape lateral de fotos se mide sobre esa franja, no sobre una sola cámara.
     // Autonomía: la ficha da 59 min solo con H30T; con la L3 (1,6 kg + conector) se estiman 45 min: corregir con vuelos reales.
     id: 'm400-l3', familia: 'm400', familiaNombre: 'DJI Matrice 400', sensor: 'Zenmuse L3',
     nombre: 'DJI Matrice 400 · Zenmuse L3',
-    sensorAnchoMm: 17.3, sensorAltoMm: 11.53, focalMm: 14.4, pixelesAncho: 12288, pixelesAlto: 8192,
+    sensorAnchoMm: 17.3, sensorAltoMm: 11.53, focalMm: 14.03, focalFichaMm: 14.4, pixelesAncho: 12288, pixelesAlto: 8192, fovFotosGrados: 107,
     obturador: 'mecanico', velocidadMaxMs: 20, autonomiaMin: 45, intervaloMinS: 1.0,
     vientoMaxMs: 12, rafagaMaxMs: 12,
-    lidar: { puntosPorSegundo: 350000, fovGrados: 80 },
+    lidar: { puntosPorSegundo: 350000, fovGrados: 70, fovAnteriorGrados: 80 },
   },
   {
     id: 'p4rtk', familia: 'p4rtk', familiaNombre: 'DJI Phantom 4 RTK', sensor: 'Cámara integrada',

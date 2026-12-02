@@ -1,4 +1,9 @@
-# Sistema de trabajo — v0.24 · Terreno 0.9.1
+# Sistema de trabajo — v0.25 · Terreno 0.9.1
+
+## Qué cambia en v0.25 (tiempos de vuelo como el control)
+- Matrice 400 + L3: a GSD 3,0 cm la altura ahora es 298,9 m (igual que el control) y no 307 m.
+- En LiDAR hay dos traslapes laterales: **LiDAR** (por defecto 40 %) y **visible** (62 %). Las líneas se separan por el más exigente.
+- El barrido LiDAR del L3 se calcula con 70° (así coincide con Pilot 2: ruta 4 h 11 min en Buena Esperanza). «Ruta (DJI)» es lo que muestra el control; «En el aire» y «Jornada» suman además traslados a la base, giros, despegues y cambios de batería.
 
 ## Qué cambia en v0.24 (modo oscuro activable)
 Pedido por Camilo el 1-dic: «me gustaría que tuviera un modo oscuro activable».

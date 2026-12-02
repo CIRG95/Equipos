@@ -27,6 +27,8 @@ export async function listarDrones() {
     const c = cambios[d.id] ? limpiarCambios(cambios[d.id]) : null;
     // v0.11: una corrección guardada con la focal de ficha (antes valor de fábrica) no pisa la focal efectiva nueva.
     if (c && d.focalFichaMm && Number(c.focalMm) === d.focalFichaMm) delete c.focalMm;
+    // v0.25: igual con el campo de visión del LiDAR (L3: 80° de ficha → 70° de planificación).
+    if (c && c.lidar && d.lidar && d.lidar.fovAnteriorGrados && Number(c.lidar.fovGrados) === d.lidar.fovAnteriorGrados) c.lidar = { ...c.lidar, fovGrados: d.lidar.fovGrados };
     return { ...d, ...(c || {}), corregido: !!c };
   });
 }

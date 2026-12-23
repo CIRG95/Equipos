@@ -2,14 +2,14 @@
 // cotizaciones y licitaciones (enviada, ganada, perdida y motivo) y estimador de cotizaciones con las tarifas de la empresa.
 // Rutas: #/comercial · #/comercial/cotizaciones · #/comercial/estimador
 
-import { hoyISO } from '../../compartido/util.js';
+import { hoyISO, clp as clpComun } from '../../compartido/util.js';
 import { guardarProyecto } from '../../compartido/catalogos.js';
 import { ALM, guardarRegistro, aPapelera } from './datos.js';
 import { ESTADOS_COTIZACION, resumenCotizaciones, estimar } from './modelo.js';
 import { esc, fechaLegible, vacio, plural, pestanas, campo, input, fecha, select } from './ui.js';
 
 const PESTANAS = [['tablero', 'Estado general', '#/comercial'], ['cotizaciones', 'Cotizaciones', '#/comercial/cotizaciones'], ['estimador', 'Estimador', '#/comercial/estimador']];
-const clp = n => (n == null || n === '' || !isFinite(Number(n)) ? '—' : `$${Math.round(Number(n)).toLocaleString('es-CL')}`);
+const clp = n => (n == null || n === '' || !isFinite(Number(n)) ? '—' : clpComun(n));
 const chipCot = e => { const x = ESTADOS_COTIZACION.find(([k]) => k === e) || ESTADOS_COTIZACION[0]; return `<span class="sis-chip ${x[2]}">${x[1]}</span>`; };
 
 export async function tablero(v) {

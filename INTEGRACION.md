@@ -1,4 +1,10 @@
-# INTEGRACION.md — Sistema v0.27
+# INTEGRACION.md — Sistema v0.28
+
+## v0.28 · boletas que se leen solas
+- **Paquete de conexión 1.10** (cambia; copiar `paquete-conexion/sistema-conexion.js` a `terreno/js/`, hecho en esta versión; Terreno 0.9.3, caché `terreno-topo-v55-0.9.3`). Agrega `SistemaConexion.leerBoleta(archivo, {carpeta})` y `SistemaConexion.pintarLectura(zona, archivo, {aplicar, vacio, carpeta})`.
+- Los archivos del lector van en `vendor/ocr/` (Sistema) y `terreno/vendor/ocr/` (Terreno): Tesseract.js 5.1.1 + núcleo wasm 5.1.1 (Apache-2.0) y datos de español `spa.traineddata.gz` (best_int). **Hay dos copias** porque el service worker de Terreno solo ve su carpeta; si se actualiza una, actualizar la otra.
+- El lector se carga solo al elegir una foto (no pesa al abrir la app) y se guarda en caché en la primera lectura.
+- Sin cambios en datos ni en la conexión de Terreno: la foto y los campos se guardan igual que antes.
 
 ## v0.27 · plataforma de trabajo y Gastos 0.2
 - **Paquete de conexión 1.9** (cambia; copiar `paquete-conexion/sistema-conexion.js` a `terreno/js/`, hecho en esta versión; Terreno 0.9.2, cache `terreno-topo-v54-0.9.2`): `guardarGasto` acepta `personal`; `misGastos` devuelve además `personales` y `resumen` (mes actual: `totales`, `proyectos`, `abonos`); nuevas `registrarAbono({ proyectoId, monto, fecha?, nota? })`, `quitarAbono(id)`, `restaurarAbono(id)`. Sin cambios de almacenes ni de esquema: un abono es un evento `deposito` con `origen: 'persona'` (RRHH sigue usando `origen: 'rrhh'`).

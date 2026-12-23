@@ -19,6 +19,8 @@ import { opcionesNuevo, htmlNuevo } from './nuevo.js';
 import { listarProyectos } from '../compartido/catalogos.js';
 import { manejarAyuda, vigilarErrores } from './puesta-en-marcha.js';
 import { iniciarPanelNube } from './nube-panel.js';
+import { subirRespaldo } from '../compartido/nube.js';
+import { respaldoSemanal } from '../compartido/respaldo.js';
 import { VISTAS, AL_PINTAR, manejarEnvio, manejarClic, manejarCambio, avisosPara, marcarAvisoVisto } from './vistas.js';
 import { ROLES, textosTipos } from './catalogo.js';
 import { VERSION_SISTEMA, MODULOS_INCLUIDOS } from './version.js';
@@ -526,6 +528,14 @@ async function arrancar() {
   await mostrar();
   traerMarca();
 
+  // v0.28 · respaldo semanal automático a la nube (Jefatura y RRHH; sin nube queda el recordatorio de Inicio)
+  const revisarRespaldo = async () => {
+    if (PRACTICA || selRol.value === 'terreno') return;
+    const r = await respaldoSemanal({ subir: subirRespaldo, leer, escribir });
+    if (r === 'subido') { avisar('Respaldo semanal guardado en la nube (carpeta Respaldos)'); if (leerRuta().base === 'inicio' || leerRuta().base === 'configuracion') { rutaActual = ''; mostrar(); } }
+  };
+  setTimeout(() => revisarRespaldo().catch(() => {}), 25000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => revisarRespaldo().catch(() => {}), 5000); });
   if (!PRACTICA) iniciarPanelNube({
     pastilla: $('sis-nube'),
     alLlegarDatos: async () => {

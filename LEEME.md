@@ -1,4 +1,10 @@
-# Sistema de trabajo — v0.27 · Terreno 0.9.2
+# Sistema de trabajo — v0.28 · Terreno 0.9.3
+
+## Qué cambia en v0.28 (boletas que se leen solas)
+- **Lectura automática de la boleta** (Sistema y Terreno): al elegir la foto, el equipo la lee y llena monto, fecha, comercio y categoría **solo lo que esté vacío** (lo escrito a mano no se pisa). Debajo aparece «Ver el texto leído y elegir»: tocas una línea y la usas como monto, fecha o comercio. La lectura se hace en el teléfono o computador con Tesseract (archivos propios en `vendor/ocr/`, ~10 MB; no se envía la foto a ningún lado). La primera vez baja el lector y queda guardado para usarlo sin señal. Los PDF no se leen. Con fondos muy cargados o letra borrosa puede fallar: siempre se revisa antes de guardar.
+- **Respaldo semanal automático**: con la nube conectada (Jefatura y RRHH) se sube una vez por semana un archivo a la carpeta «Respaldos»; sin nube sigue el recordatorio de descargar a mano (el navegador no puede guardar archivos solo). No borra respaldos antiguos.
+- **Formato de pesos único** (`$29.700`, `−$1.500`) en todas las pantallas, tablas y exportaciones (función `clp` en `compartido/util.js`).
+- Terreno 0.9.3 y paquete de conexión 1.10 (`lector.js` entra al paquete).
 
 ## Qué cambia en v0.27 (plataforma de trabajo + Gastos 0.2)
 Pedido por Camilo el 23-dic: «ahora la app Sistema será una plataforma de trabajo… busca todos los cambios para hacerla lo más óptima para trabajar y simple para implementar a la empresa».

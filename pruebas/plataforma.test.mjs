@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { opcionesNuevo, htmlNuevo } from '../app/nuevo.js';
 import { NOVEDADES } from '../app/puesta-en-marcha.js';
 import { PRACTICA, sembrarPractica } from '../compartido/practica.js';
+import { respaldoSemanal } from '../compartido/respaldo.js';
+import { clp } from '../compartido/util.js';
 import { VERSION_SISTEMA } from '../app/version.js';
 
 test('«+ Nuevo»: cada rol ve solo lo que puede crear', () => {
@@ -48,4 +50,24 @@ test('sembrarPractica no siembra si ya hay personas, y siembra con datos inventa
   assert.equal(llamadas.filter(l => l[0] === 'gasto' && l[2]).length, 1, 'un gasto personal de práctica');
   assert.deepEqual(llamadas.find(l => l[0] === 'abono'), ['abono', 50000, 'persona']);
   delete globalThis.localStorage;
+});
+
+test('respaldo semanal: al día no sube; vencido sube y anota; sin nube queda pendiente', async () => {
+  const mem = {}; const leer = (k, d = '') => mem[k] || d; const escribir = (k, v) => { mem[k] = v; };
+  const exportar = async () => ({ almacenes: {} });
+  let subidos = [];
+  const subir = async (n) => { subidos.push(n); return true; };
+  assert.equal(await respaldoSemanal({ subir, leer, escribir, hoy: '2026-12-23', exportar }), 'subido');
+  assert.deepEqual(subidos, ['respaldo-sistema_2026-12-23.json']);
+  assert.equal(mem.env_respaldo, '2026-12-23');
+  assert.equal(await respaldoSemanal({ subir, leer, escribir, hoy: '2026-12-29', exportar }), 'al-dia');
+  assert.equal(await respaldoSemanal({ subir: async () => { throw new Error('x'); }, leer, escribir, hoy: '2026-12-30', exportar }), 'error');
+  assert.equal(await respaldoSemanal({ subir: async () => false, leer, escribir, hoy: '2026-12-31', exportar }), 'pendiente');
+  assert.equal(subidos.length, 1);
+});
+
+test('un solo formato de pesos', () => {
+  assert.equal(clp(29700), '$29.700');
+  assert.equal(clp(-1500), '−$1.500');
+  assert.equal(clp(null), '$0');
 });

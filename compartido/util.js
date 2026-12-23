@@ -137,3 +137,9 @@ export const vacio = (texto, extra = '') => `<div class="sis-vacio"><p>${texto}<
 export const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 /** Texto de un campo de formulario, sin espacios a los lados. */
 export const txtCampo = (fd, k) => String(fd.get(k) || '').trim();
+
+/** v0.28 · Pesos chilenos, un solo formato en todo el Sistema: 186450 → «$186.450»; negativos «−$36.450». */
+export function clp(n) {
+  const v = Math.round(Number(n) || 0);
+  return `${v < 0 ? '−' : ''}$${String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+}

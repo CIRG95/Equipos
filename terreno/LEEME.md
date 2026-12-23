@@ -1,4 +1,4 @@
-# Terreno Topografía — app de terreno (v0.9.2)
+# Terreno Topografía — app de terreno (v0.9.3)
 
 App aparte, liviana, para el teléfono (y PC). Alimenta al Sistema sin integrarse a él. Se publica con GitHub Pages en `…/equipos/terreno/`.
 
@@ -7,6 +7,7 @@ App aparte, liviana, para el teléfono (y PC). Alimenta al Sistema sin integrars
 - Service worker propio (`terreno-topo-…`): solo borra sus cachés.
 - **0.5.8:** paquete de conexión 1.3 del Sistema (`js/sistema-conexion.js`, copiado sin cambios desde `paquete-conexion/`): base compartida completa, código del QR guardado y vinculación automática al terminar la sincronización.
 - **0.6.0:** trabajo sin conexión completo: cola de subida guardada en el teléfono (`colaSync`), reconexión automática al volver la señal aunque la app haya abierto sin internet (`reconectarNubes` en `js/99-inicio.js`), franja «Sin conexión» y pastilla con las jornadas por subir, `sw.js` que guarda `../config.js` y abre la app guardada ante cualquier navegación sin señal. Paquete de conexión 1.4.2.
+- **0.9.3 (Sistema v0.28):** al cargar un gasto la app **lee la foto de la boleta** y llena monto, fecha, comercio y categoría (solo lo vacío; tocando una línea del texto leído la usas como monto, fecha o comercio). Se lee en el teléfono; la primera vez baja el lector (~10 MB) y queda para usarlo sin señal. Pesos con formato único. Paquete de conexión 1.10.
 - **0.9.2 (Sistema v0.27):** Gastos: botón **Eliminar** visible en cada gasto de la lista (con confirmación y «Deshacer»), casilla «gasto personal» (no se cobra ni se rinde), tarjeta «Este mes» con gastado, abonado y por cobrar por proyecto, y registro de **abonos** (la plata que te depositaron, siempre por proyecto). Paquete de conexión 1.9 (`js/sistema-conexion.js`).
 - **0.9.1:** nombres internos genéricos: paquete de conexión 1.8 (`js/sistema-conexion.js`, global `SistemaConexion`), `window.SISTEMA_CONFIG`, claves `sistema_…`. La primera vez copia sola los datos y la vinculación de la versión anterior. Caché `terreno-topo-v53-0.9.1`.
 - **0.9.0:** el Sistema prepara y el teléfono registra. Vinculado: checklist, semáforo de nivelación y tipos de catastro vienen del Sistema; la jornada de un proyecto del Sistema trae su checklist ya cargado; Registrar filtra los instrumentos por los tipos de trabajo del proyecto y sugiere los equipos que se llevan; barra del teléfono Hoy · Registrar · Gastos («Mis jornadas» desde Hoy, «Monografías» desde Registrar). Sin vincular, igual que antes. Archivo nuevo `js/25-desde-sistema.js`; paquete 1.7; caché `terreno-topo-v52-0.9.0`.

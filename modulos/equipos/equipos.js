@@ -50,12 +50,6 @@ function resumen(est) {
   };
 }
 
-/** Datos de un equipo y su estado actual (o null si no existe o está en la papelera). */
-export async function obtenerEquipo(equipoId) {
-  iniciar();
-  return resumen(await estadoDeEquipo(equipoId));
-}
-
 /** Equipos que están hoy asignados a un proyecto (según el último checklist de salida o traspaso). */
 export async function equiposDeProyecto(proyectoId) {
   iniciar();
@@ -69,22 +63,6 @@ export async function alertasActivas(equipoId) {
   iniciar();
   const est = await estadoDeEquipo(equipoId);
   return est ? resumen(est).alertasActivas : [];
-}
-
-/**
- * Registra que una persona usó el equipo en un proyecto. Nunca bloquea:
- * si hay alertas activas, quedan anotadas en el registro y se devuelven para mostrar el aviso.
- * Devuelve { registrado: true, alertas: [...] }.
- */
-export async function registrarUsoConAlerta(equipoId, personaId, proyectoId) {
-  iniciar();
-  const r = await registrarUso(equipoId, personaId, proyectoId);
-  if (!r) return { registrado: false, alertas: [] };
-  return {
-    registrado: true,
-    eventoId: r.evento.id,
-    alertas: r.alertas.map(a => ({ id: a.id, estado: a.estado, descripcion: a.descripcion })),
-  };
 }
 
 /** Certificado más reciente del equipo: { id, codigo, fecha, laboratorio, archivoId } o null. */

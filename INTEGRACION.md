@@ -1,4 +1,7 @@
-# INTEGRACION.md — Sistema v0.25
+# INTEGRACION.md — Sistema v0.26
+
+## v0.26 · revisión de optimización
+Sin cambios para Terreno ni para el paquete de conexión (idéntico). Equipos deja de exponer `obtenerEquipo` y `registrarUsoConAlerta`, que ningún módulo ni Terreno usaba.
 
 ## v0.25 · tiempos de vuelo calzados con el control (Matrice 400 + L3)
 - `modulos/vuelos/drones.js`: L3 con focal efectiva 14,03 mm (GSD 3,0 cm → 298,9 m) y barrido LiDAR de planificación 70° (la ficha dice 80°; `fovAnteriorGrados`). Nuevo `fovFotosGrados: 107` (dos cámaras).

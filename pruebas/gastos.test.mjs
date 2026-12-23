@@ -29,9 +29,9 @@ test('montos en pesos chilenos', () => {
   assert.equal(leerMonto('186450'), 186450);
   assert.equal(leerMonto('1.234,6'), 1235);
   assert.equal(leerMonto(''), null);
-  assert.equal(clp(186450), '$ 186.450');
-  assert.equal(clp(-36450), '−$ 36.450');
-  assert.equal(clp(0), '$ 0');
+  assert.equal(clp(186450), '$186.450');
+  assert.equal(clp(-36450), '−$36.450');
+  assert.equal(clp(0), '$0');
 });
 
 test('gasto válido: boleta o «sin boleta» con motivo', () => {
@@ -85,7 +85,7 @@ test('fondo depositado ANTES de gastar: saldo a favor de la persona (boceto: 150
   const r = enviar(d);
   const f = libroDe(d).filas[r.id];
   assert.equal(f.fondo, 150000); assert.equal(f.saldo, -36450);
-  assert.deepEqual(sugerenciaCierre(f.saldo), { tipo: 'pagar', monto: 36450, texto: 'Saldo a favor de la persona: $ 36.450' });
+  assert.deepEqual(sugerenciaCierre(f.saldo), { tipo: 'pagar', monto: 36450, texto: 'Saldo a favor de la persona: $36.450' });
   pagar(d, r, 36450);
   b = libroDe(d).borrador;
   assert.equal(libroDe(d).filas[r.id].arrastra, 0);

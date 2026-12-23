@@ -24,7 +24,7 @@ const GT_SVG = {
 /* ---------- Utilidades ---------- */
 function gtClp(n) {
   const v = Math.round(Number(n) || 0);
-  return (v < 0 ? "−" : "") + "$ " + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return (v < 0 ? "−" : "") + "$" + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 function gtLeerMonto(t) {
   const s = String(t == null ? "" : t).replace(/[^\d,]/g, "");
@@ -177,7 +177,7 @@ function gtResumenHtml(d) {
     ${r.abonos.length ? `<div class="gt-lista">${r.abonos.map((a) => `<div class="gt-fila estatica"><span class="gt-fila-txt"><b>Abono ${gtClp(a.monto)} · ${escapeHtml(a.proyecto)}</b><small>${gtFecha(a.fecha)}${a.nota ? " · " + escapeHtml(a.nota) : ""}</small></span>${a.quitable ? `<button type="button" class="gt-x" data-quitar-abono="${escapeHtml(a.id)}">Quitar</button>` : ""}</div>`).join("")}</div>` : ""}
     <details class="gt-mas gt-abono"><summary>Registrar un abono (te depositaron plata)</summary>
       <label for="gtAbProy">Proyecto</label><select id="gtAbProy">${proys.map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === d.proyectoId ? "selected" : ""}>${escapeHtml(p.nombre)}</option>`).join("")}</select>
-      <label for="gtAbMonto">Monto (CLP)</label><input type="text" id="gtAbMonto" class="gt-monto-in" inputmode="numeric" autocomplete="off" placeholder="$ 0">
+      <label for="gtAbMonto">Monto (CLP)</label><input type="text" id="gtAbMonto" class="gt-monto-in" inputmode="numeric" autocomplete="off" placeholder="$0">
       <label for="gtAbFecha">Fecha</label><input type="date" id="gtAbFecha" value="${gtHoy()}" max="${gtHoy()}">
       <label for="gtAbNota">Nota (opcional)</label><input type="text" id="gtAbNota" placeholder="Ej.: transferencia 1 de 2">
       <div class="gt-problemas" id="gtAbProblema" aria-live="polite"></div>
@@ -288,8 +288,9 @@ function abrirFormGasto(g) {
           <label class="btn btn-outline gt-btn-foto">${GT_SVG.galeria}<span>Galería o PDF</span><input type="file" accept="image/*,application/pdf" data-archivo hidden></label>
         </div>
       </div>
+      <div class="gt-lectura" data-lectura></div>
       <label for="gtMonto">Monto (CLP)</label>
-      <input type="text" id="gtMonto" class="gt-monto-in" inputmode="numeric" autocomplete="off" placeholder="$ 0" value="${g ? gtClp(g.monto) : ""}">
+      <input type="text" id="gtMonto" class="gt-monto-in" inputmode="numeric" autocomplete="off" placeholder="$0" value="${g ? gtClp(g.monto) : ""}">
       <label>Categoría</label>
       <div class="gt-cats" role="radiogroup">${cats.map((c) => `<button type="button" role="radio" class="gt-cat${g && g.categoria === c ? " on" : ""}" aria-checked="${g && g.categoria === c ? "true" : "false"}" data-cat="${escapeHtml(c)}"><span>${GT_ICONOS[c] || "•"}</span>${escapeHtml(c)}</button>`).join("")}</div>
       <div class="gt-par">
@@ -335,6 +336,7 @@ function abrirFormGasto(g) {
     gtProblema("");
     if (!$h("#gtMonto").value) $h("#gtMonto").focus();
     inp.value = "";
+    gtLeerBoleta(f, hoja);
   }));
   $h("#gtMonto").addEventListener("input", (e) => {
     const n = gtLeerMonto(e.target.value);
@@ -350,6 +352,23 @@ function abrirFormGasto(g) {
   const del = $h("[data-eliminar]");
   if (del) del.addEventListener("click", gtEliminar);
   if (!editar) setTimeout(() => { const m = $h("#gtMonto"); if (m && document.body.dataset.modo === "pc") m.focus(); }, 50);
+}
+
+/* v0.28: lee la foto (en el teléfono, sin internet) y llena lo que esté vacío; lo escrito a mano no se pisa. */
+function gtLeerBoleta(f, hoja) {
+  if (!SistemaConexion.pintarLectura) return;
+  const $h = (s) => hoja.querySelector(s);
+  SistemaConexion.pintarLectura($h("[data-lectura]"), f, {
+    carpeta: "vendor/ocr/",
+    vacio: (c) => c === "monto" ? !$h("#gtMonto").value : c === "fecha" ? $h("#gtFechaIn").value === gtHoy() : c === "comercio" ? !$h("#gtComercio").value : !GT.hoja.categoria,
+    aplicar: (c, v) => {
+      if (!GT.hoja || GT.hoja.el !== hoja || v == null) return;
+      if (c === "monto") $h("#gtMonto").value = gtClp(v);
+      else if (c === "fecha") { $h("#gtFechaIn").value = v > gtHoy() ? gtHoy() : v; GT.hoja.confirmarDup = false; }
+      else if (c === "comercio") { $h("#gtComercio").value = v; const d = $h(".gt-mas"); if (d) d.open = true; }
+      else if (c === "categoria") { const b = hoja.querySelector(`.gt-cat[data-cat="${v}"]`); if (b) b.click(); }
+    },
+  });
 }
 
 function gtPrevia(url, mime, nombre) {

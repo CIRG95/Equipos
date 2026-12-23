@@ -4,7 +4,7 @@
 // También: editar especificaciones, editar accesorios, agregar certificado, etiqueta QR, certificados por proyecto.
 // Lo usa pantallas.js; recibe sus utilidades en `ctx` para no duplicarlas.
 
-import { fechaLegible, hoyISO, cargarScript, nombreEmpresa } from '../../compartido/util.js';
+import { fechaLegible, hoyISO, cargarScript, nombreEmpresa, clp as clpComun } from '../../compartido/util.js';
 import { listarProyectos } from '../../compartido/catalogos.js';
 import { sensoresDe, textoSensor } from './sensores.js';
 import { archivosDe, urlArchivo, abrirArchivo, archivoAPapelera, tamanoLegible } from '../../compartido/archivos.js';
@@ -48,7 +48,7 @@ const ROLES_DOC = { ficha_tecnica: 'Ficha técnica', manual: 'Manual', guia: 'Gu
 
 export function crearFicha(ctx) {
   const { st, esc, proy, pers, avisar, ir, render, esRRHH } = ctx;
-  const pesos = n => '$' + Math.round(n).toLocaleString('es-CL');
+  const pesos = clpComun;
 
   // ─────────── Vista principal ───────────
 

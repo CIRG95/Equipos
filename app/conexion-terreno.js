@@ -41,7 +41,7 @@ import { ALM as ALM_ADMIN, guardarRegistro, fijarPersona as fijarPersonaAdmin } 
 //       (configTerreno); cada proyecto entrega su checklist y los instrumentos de sus tipos de trabajo (checklistDeProyecto).
 // v1.8 (Sistema v0.21.1): mismas funciones con nombres genéricos: global window.SistemaConexion, archivo sistema-conexion.js,
 //       base «sistema_trabajo» y claves sistema_…; la primera vez copia la base y las claves de la instalación anterior.
-export const VERSION = '1.9 (Sistema v0.27)';
+export const VERSION = '1.10 (Sistema v0.28)';
 const CLAVE_PERSONA = 'sistema_conexion_persona';
 const CLAVE_CARPETA = 'sistema_conexion_carpeta';
 const CLAVE_CODIGO = 'sistema_conexion_codigo'; // código del QR pendiente (sobrevive a recargas y a pasar a la app instalada)
@@ -459,3 +459,6 @@ export const alCambiarNube = fn => nube.alEstado(fn);
 export const alLlegarDatos = fn => { oyentesDatos.add(fn); return () => oyentesDatos.delete(fn); };
 export const sincronizar = () => nube.sincronizar();
 export const codigoQR = () => codigoPendiente;
+
+// v0.28 — lectura automática de la boleta en el formulario de gasto de Terreno (OCR en el teléfono; archivos en vendor/ocr/).
+export { leerBoleta, pintarLectura } from '../modulos/gastos/lector.js';

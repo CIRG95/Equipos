@@ -18,6 +18,7 @@ import {
   resumenMes, mesesConDatos, mesDe, nombreMes, sumarMeses,
 } from './modelo.js';
 import { descargarExcel, descargarPdf, descargarExcelMes, descargarPdfMes } from './exportar.js';
+import { pintarLectura } from './lector.js';
 
 const ICO = {
   camara: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
@@ -170,7 +171,8 @@ export function montarPantallas(contenedor, ctx) {
       ${!puede ? `<div class="sis-aviso-linea">Este gasto está en la rendición N° ${r.numero} (${ESTADOS[estadoDe(r)].texto.toLowerCase()}): no se puede cambiar.${g.archivoId ? ' <button type="button" class="sis-btn chico" data-accion="ver-boleta" data-id="' + esc(g.archivoId) + '">Ver boleta</button>' : ''}</div>` : ''}
       <form class="sis-form sis-tarjeta gs-form" data-form="gasto" novalidate>
         <label class="gs-foto${g && g.sinBoleta ? ' apagada' : ''}"><input type="file" name="boleta" accept="image/*,application/pdf" ${dis}>${previa}</label>
-        <label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" autocomplete="off" placeholder="$ 0" value="${g ? esc(clp(g.monto)) : ''}" ${dis}></label>
+        <div data-lectura></div>
+        <label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" autocomplete="off" placeholder="$0" value="${g ? esc(clp(g.monto)) : ''}" ${dis}></label>
         <div class="sis-campo"><span>Categoría</span><div class="gs-cats">${CATEGORIAS.map(c => `<label class="sis-opcion chico"><input type="radio" name="categoria" value="${c}" ${g && g.categoria === c ? 'checked' : ''} ${dis}>${c}</label>`).join('')}</div></div>
         <div class="sis-par">
           <label class="sis-campo"><span>Fecha</span><input type="date" name="fecha" value="${g ? v('fecha') : hoyISO()}" max="${hoyISO()}" ${dis}></label>
@@ -313,7 +315,7 @@ export function montarPantallas(contenedor, ctx) {
     }
     const deposito = `<section class="sis-tarjeta"><h2>Registrar depósito de fondo</h2>
         <form class="sis-form" data-form="deposito">
-          <div class="sis-par"><label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" placeholder="$ 0"></label>
+          <div class="sis-par"><label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" placeholder="$0"></label>
           <label class="sis-campo"><span>Fecha del depósito</span><input type="date" name="fecha" value="${hoyISO()}"></label></div>
           <label class="sis-campo"><span>Nota (opcional)</span><input name="nota" placeholder="Ej.: transferencia complementaria"></label>
           <div class="sis-acciones"><button class="sis-btn">Registrar depósito</button></div>
@@ -387,7 +389,7 @@ export function montarPantallas(contenedor, ctx) {
           <div class="gs-dep-campos">
             <label class="sis-campo"><span>Persona</span><select name="personaId"><option value="">Elegir…</option>${st.personas.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}</select></label>
             <label class="sis-campo"><span>Proyecto</span><select name="proyectoId">${st.proyectos.filter(p => p.estado !== 'cerrado').map(p => `<option value="${esc(p.id)}" ${p.id === filtroProy ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
-            <label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" placeholder="$ 0"></label>
+            <label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" placeholder="$0"></label>
             <label class="sis-campo"><span>Fecha</span><input type="date" name="fecha" value="${hoyISO()}"></label>
             <label class="sis-campo"><span>Nota (opcional)</span><input name="nota"></label>
           </div>
@@ -451,7 +453,7 @@ export function montarPantallas(contenedor, ctx) {
           <form class="sis-form" data-form="abono">
             ${esRrhh ? `<label class="sis-campo"><span>Persona</span><select name="personaId"><option value="">Elegir…</option>${st.personas.map(p => `<option value="${esc(p.id)}" ${p.id === st.personaMes ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>` : ''}
             <label class="sis-campo"><span>Proyecto</span><select name="proyectoId">${proyOpciones.map(p => `<option value="${esc(p.id)}" ${p.id === defProy ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
-            <div class="sis-par"><label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" placeholder="$ 0" autocomplete="off"></label>
+            <div class="sis-par"><label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" placeholder="$0" autocomplete="off"></label>
               <label class="sis-campo"><span>Fecha</span><input type="date" name="fecha" value="${hoyISO()}" max="${hoyISO()}"></label></div>
             <label class="sis-campo"><span>Nota (opcional)</span><input name="nota" placeholder="Ej.: transferencia 1 de 2"></label>
             <div class="sis-acciones"><button class="sis-btn primario">Registrar abono</button></div>
@@ -564,6 +566,23 @@ export function montarPantallas(contenedor, ctx) {
     } catch (e) { console.error(e); avisarConDeshacer(e.message || String(e)); b.disabled = false; }
   });
 
+  // v0.28 · lee la foto en el equipo (sin enviarla a ningún lado) y llena lo que esté vacío; lo escrito a mano no se pisa.
+  function leerLaBoleta(raiz, archivo) {
+    const f = () => raiz.querySelector('form[data-form=gasto]');
+    const campo = n => f()?.elements[n];
+    pintarLectura(raiz.querySelector('[data-lectura]'), archivo, {
+      vacio: c => c === 'monto' ? !campo('monto')?.value : c === 'fecha' ? campo('fecha')?.value === hoyISO() : c === 'comercio' ? !campo('comercio')?.value : ![...(f()?.querySelectorAll('input[name=categoria]') || [])].some(r => r.checked),
+      aplicar: (c, v) => {
+        if (!f() || v == null) return;
+        if (c === 'monto') campo('monto').value = clp(v);
+        else if (c === 'fecha') campo('fecha').value = v > hoyISO() ? hoyISO() : v;
+        else if (c === 'comercio') { campo('comercio').value = v; const d = f().querySelector('details.gs-mas'); if (d) d.open = true; }
+        else if (c === 'categoria') { const r = [...f().querySelectorAll('input[name=categoria]')].find(x => x.value === v); if (r) r.checked = true; }
+        st.confirmarDup = false;
+      },
+    });
+  }
+
   raiz.addEventListener('change', async ev => {
     const t = ev.target;
     if (t.matches('select[data-accion=mes-elegir]')) { ir(`#/gastos/mes/${t.value}`); return; }
@@ -580,6 +599,7 @@ export function montarPantallas(contenedor, ctx) {
       lbl.insertAdjacentHTML('beforeend', st.archivo.type === 'application/pdf' ? `<span class="gs-pdf">${ICO.pdf}${esc(st.archivo.name)}</span>` : `<img src="${st.previa}" alt="Boleta">`);
       const sb = raiz.querySelector('input[name=sinBoleta]'); if (sb) sb.checked = false;
       raiz.querySelector('input[name=monto]')?.focus();
+      leerLaBoleta(raiz, st.archivo);
       return;
     }
     if (t.matches('input[name=monto], input[name=fecha], input[name=sinBoleta]')) st.confirmarDup = false;

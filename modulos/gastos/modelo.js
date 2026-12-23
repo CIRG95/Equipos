@@ -9,6 +9,8 @@
 //     fondo, gastado y saldo: a favor de la persona → RRHH lo paga; a favor de la empresa → la persona lo
 //     devuelve (reintegro) o pasa a la siguiente rendición. Sin fondo = reembolso puro.
 
+import { clp as clpComun } from '../../compartido/util.js';
+
 export const CATEGORIAS = ['Combustible', 'Alimentación', 'Alojamiento', 'Peajes', 'Movilización', 'Materiales', 'Otros'];
 
 export const ESTADOS = {
@@ -34,12 +36,8 @@ export function leerMonto(texto) {
   return Number.isFinite(n) ? Math.round(n) : null;
 }
 
-/** 186450 → «$ 186.450»; negativos con signo. */
-export function clp(n) {
-  const v = Math.round(Number(n) || 0);
-  const s = String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${v < 0 ? '−' : ''}$ ${s}`;
-}
+/** 186450 → «$186.450»; negativos con signo (formato único del Sistema, ver compartido/util.js). */
+export const clp = clpComun;
 
 export const suma = gastos => gastos.reduce((t, g) => t + (Number(g.monto) || 0), 0);
 

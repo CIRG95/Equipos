@@ -112,6 +112,7 @@ document.getElementById("btnCatastroTiposDefault").addEventListener("click", () 
 /* "Acerca de esta versión": lo mismo que trae el README, dentro de la app. */
 const APP_NOTAS = {
   cambios: [
+    "Versión 0.9.3: al cargar un gasto, la app lee la foto de la boleta y llena sola el monto, la fecha, el comercio y la categoría (todo se puede corregir, y tocando una línea del texto leído la usas como monto, fecha o comercio). La lectura se hace en el teléfono, sin enviar la foto a ningún lado; la primera vez descarga el lector (unos 10 MB) y queda guardado para usarlo sin señal. Formato de pesos unificado ($29.700). Paquete de conexión 1.10.",
     "Versión 0.9.2: en Gastos, el botón «Eliminar» está a la vista en cada gasto (con confirmación y «Deshacer»); puedes marcar un gasto como personal (no se cobra ni se rinde); la tarjeta «Este mes» muestra lo gastado, lo abonado y lo que queda por cobrar por proyecto; y puedes registrar los abonos que te depositan, siempre por proyecto. Paquete de conexión 1.9.",
     "Versión 0.9.1: nombres internos genéricos (paquete de conexión 1.8, archivo js/sistema-conexion.js). La primera vez que se abre, copia sola los datos y la vinculación de la versión anterior: no hay que volver a vincular.",
     "Versión 0.9.0: el Sistema prepara y el teléfono registra. Con el teléfono vinculado, el checklist de cada trabajo, el semáforo de nivelación y los tipos de catastro vienen del Sistema (Configuración › Checklist de terreno); en el teléfono solo se marcan.",

@@ -1,7 +1,7 @@
 // app/puesta-en-marcha.js — v0.27 · Lo que hace simple instalar la plataforma en la empresa:
 //   · «Puesta en marcha»: checklist en Inicio para Jefatura y RRHH (se oculta sola al terminar).
 //   · «Ayuda y respaldo» (en Configuración): modo práctica, enlace + QR para el equipo, reportar un problema, novedades.
-//   · Recordatorio semanal de respaldo (un clic: se descarga un .json con todo).
+//   · Respaldo semanal: automático a la nube si está conectada; si no, recordatorio con un clic.
 // Solo arma pantallas y atiende sus botones; los datos salen de los módulos que ya existen.
 
 import { escapar as esc, cargarScript, leerTexto as leer, escribirTexto as escribir, hoyISO } from '../compartido/util.js';
@@ -12,6 +12,11 @@ import { VERSION_SISTEMA } from './version.js';
 
 // ── Novedades: lo último primero, en palabras de quien trabaja (no del código) ──
 export const NOVEDADES = [
+  { version: '0.28', titulo: 'Boletas que se leen solas', items: [
+    'Al sacar la foto de una boleta, el teléfono sugiere monto, fecha y comercio; tú confirmas o tocas el texto que quieres usar.',
+    'Respaldo semanal automático en la carpeta «Respaldos» de la nube (Jefatura y RRHH).',
+    'Un solo formato de pesos en todo el Sistema: $29.700.',
+  ] },
   { version: '0.27', titulo: 'Plataforma de trabajo', items: [
     'Menú lateral agrupado en Trabajo, Recursos y Finanzas (se puede plegar); arriba, búsqueda con Ctrl K y el botón «+ Nuevo».',
     'Filtro global de proyecto: elige uno y Gastos, Calendario, Entregas, Vuelos y Proyectos muestran solo ese.',
@@ -68,6 +73,7 @@ export async function tarjetaAyuda(ctx) {
     qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
   } catch (e) { console.warn(e); }
   const ult = leer('env_respaldo', '');
+  const enNube = leer('env_respaldo_nube', '');
   const nov = NOVEDADES.map(n => `<details class="cfg-nov"${n === NOVEDADES[0] ? ' open' : ''}><summary><b>v${n.version}</b> · ${esc(n.titulo)}</summary><ul>${n.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></details>`).join('');
   return `<section class="sis-tarjeta cfg-ancha" id="ayuda"><h2>Ayuda y respaldo</h2>
     <div class="cfg-ayuda">
@@ -83,7 +89,7 @@ export async function tarjetaAyuda(ctx) {
         <p class="sis-tenue">Copia un mensaje con la versión, la pantalla y los últimos errores para pegarlo en el chat de soporte.</p>
         <div class="sis-acciones"><button type="button" class="sis-btn chico" data-accion="reportar-problema">Copiar reporte del problema</button></div></div>
       <div><h3>Respaldo</h3>
-        <p class="sis-tenue">${ult ? `Último respaldo descargado: ${esc(ult)}.` : 'Aún no has descargado un respaldo en este equipo.'} El Sistema te lo recuerda cada semana. Guarda el archivo en un lugar seguro: trae datos de personas.</p>
+        <p class="sis-tenue">${enNube ? `Último respaldo automático en la nube: ${esc(enNube)}.` : 'Con la nube conectada, Jefatura y RRHH guardan solos un respaldo cada semana en la carpeta «Respaldos».'} ${ult && ult !== enNube ? `Última descarga manual: ${esc(ult)}.` : ''} Sin nube, el Sistema te lo recuerda cada semana. Los respaldos traen datos de personas: guárdalos en un lugar seguro.</p>
         <div class="sis-acciones"><button type="button" class="sis-btn chico" data-accion="respaldo-ahora">Descargar respaldo ahora</button></div></div>
     </div>
     <h3 style="margin-top:16px">Novedades</h3>${nov}</section>`;
@@ -101,7 +107,7 @@ export async function manejarAyuda(b, ctx) {
   return null; // no es de aquí
 }
 
-// ── Recordatorio semanal de respaldo: una franja con un clic, solo en el computador y solo a Jefatura/RRHH ──
+// ── Recordatorio de respaldo (cuando no hay nube que lo haga solo): una franja con un clic, solo a Jefatura/RRHH ──
 export function recordatorioRespaldo(ctx) {
   if (PRACTICA || ctx.rol === 'terreno') return '';
   const ult = leer('env_respaldo', '');

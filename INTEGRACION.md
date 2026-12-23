@@ -1,4 +1,11 @@
-# INTEGRACION.md — Sistema v0.26
+# INTEGRACION.md — Sistema v0.27
+
+## v0.27 · plataforma de trabajo y Gastos 0.2
+- **Paquete de conexión 1.9** (cambia; copiar `paquete-conexion/sistema-conexion.js` a `terreno/js/`, hecho en esta versión; Terreno 0.9.2, cache `terreno-topo-v54-0.9.2`): `guardarGasto` acepta `personal`; `misGastos` devuelve además `personales` y `resumen` (mes actual: `totales`, `proyectos`, `abonos`); nuevas `registrarAbono({ proyectoId, monto, fecha?, nota? })`, `quitarAbono(id)`, `restaurarAbono(id)`. Sin cambios de almacenes ni de esquema: un abono es un evento `deposito` con `origen: 'persona'` (RRHH sigue usando `origen: 'rrhh'`).
+- **Gastos 0.2:** `modelo.js` suma `esPersonal`, `mesDe`, `nombreMes`, `sumarMeses`, `mesesConDatos` y `resumenMes`; `libroCuenta`, `resumenProyecto` y `enviarRendicion` ignoran los gastos `personal`. `exportar.js`: `descargarExcelMes`, `descargarPdfMes`. Ruta nueva `#/gastos/mes[/aaaa-mm]`. El módulo recibe `proyectoFiltro` en su contexto.
+- **Shell:** `index.html` pasa a barra lateral (`<aside id="sis-lateral">`) + barra superior; `MENU` tiene `grupo`; el orden del teléfono es el de la lista (Gastos sube a la barra de abajo) y en el computador manda el grupo (`--o`). `ctx.proyectoFiltro` (clave `env_proyecto`) llega a Proyectos, Calendario, Seguimiento, Vuelos y Gastos. Archivos nuevos: `app/nuevo.js` (+ Nuevo), `app/puesta-en-marcha.js` (guía, ayuda, respaldo, novedades, reporte), `compartido/practica.js` (modo práctica).
+- **Modo práctica:** `?practica=1` usa la base `sistema_practica` y parchea `Storage` con el prefijo `practica:` (así no ve ni la nube ni las claves reales). `compartido/practica.js` debe ser el **primer** import del Sistema. El paquete de conexión también lo incluye (queda inerte sin `?practica`).
+- Pruebas nuevas: `gastos-mes.test.mjs`, `plataforma.test.mjs`. `construir.sh` no cambia.
 
 ## v0.26 · revisión de optimización
 Sin cambios para Terreno ni para el paquete de conexión (idéntico). Equipos deja de exponer `obtenerEquipo` y `registrarUsoConAlerta`, que ningún módulo ni Terreno usaba.

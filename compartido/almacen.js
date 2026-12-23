@@ -5,7 +5,8 @@
 import { ESQUEMA } from './esquema.js';
 import { BD_ANTERIOR } from './nombres-anteriores.js';
 
-export const NOMBRE_BD = 'sistema_trabajo';
+import { PRACTICA, NOMBRE_BD_PRACTICA } from './practica.js';
+export const NOMBRE_BD = PRACTICA ? NOMBRE_BD_PRACTICA : 'sistema_trabajo'; // v0.27: ?practica=1 usa una base aparte
 const CLAVE_MIGRADA = 'sistema_bd_migrada'; // v0.21.1: la base anterior ya se copió (vale para el Sistema y Terreno: mismo sitio)
 const registrados = new Map(); // nombre → { nombre, keyPath, indices: [[nombreIndice, ruta]] }
 let promesaBD = null;

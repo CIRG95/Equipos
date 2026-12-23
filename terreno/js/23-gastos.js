@@ -123,6 +123,8 @@ function gtPintar(el) {
         : `<p class="muted gt-vacio">Sin gastos en este proyecto todavía. Toca «Nuevo gasto» y saca la foto de la boleta.</p>`}
       <p class="muted gt-pie">La rendición se envía a RRHH desde el Sistema al cerrar el proyecto.</p>
     </div>
+    ${d.personales && d.personales.length ? `<div class="card"><div class="gt-tit"><h2>Personales · no se cobran</h2></div><div class="gt-lista">${d.personales.map((g) => gtFilaHtml(g)).join("")}</div></div>` : ""}
+    ${gtResumenHtml(d)}
     ${d.devueltas.map((r) => `<div class="card"><div class="gt-tit"><h2>Rendición N° ${r.numero}</h2>${gtChip("devuelta")}</div>
       <div class="gt-lista">${r.gastos.map((g) => gtFilaHtml(g, r.observados.includes(g.id))).join("")}</div></div>`).join("")}
     <div class="card">
@@ -136,21 +138,89 @@ function gtPintar(el) {
     renderGastos();
   });
   document.getElementById("gtNuevo").addEventListener("click", () => abrirFormGasto());
+  gtEnlazarResumen(el);
+  el.querySelectorAll("[data-borrar]").forEach((x) => x.addEventListener("click", () => gtBorrarFila(x.dataset.borrar, [...b.gastos, ...(d.personales || []), ...d.devueltas.flatMap((r) => r.gastos)])));
   el.querySelectorAll("[data-gasto]").forEach((x) => x.addEventListener("click", () => {
     const id = x.dataset.gasto;
-    const g = [...b.gastos, ...d.devueltas.flatMap((r) => r.gastos)].find((y) => y.id === id);
+    const g = [...b.gastos, ...(d.personales || []), ...d.devueltas.flatMap((r) => r.gastos)].find((y) => y.id === id);
     if (g) abrirFormGasto(g);
   }));
   gtPintarMiniaturas(el);
 }
 
 function gtFilaHtml(g, observado) {
+  // v0.27 · Eliminar a la vista (antes solo estaba dentro de la hoja de edición). El botón va aparte de la fila, que sigue abriendo la hoja.
+  return `<div class="gt-fila-caja">${gtFilaBoton(g, observado)}<button type="button" class="gt-x" data-borrar="${escapeHtml(g.id)}" aria-label="Eliminar el gasto de ${escapeHtml(g.comercio || g.categoria)} por ${gtClp(g.monto)}">Eliminar</button></div>`;
+}
+function gtFilaBoton(g, observado) {
   return `<button type="button" class="gt-fila${observado ? " observado" : ""}" data-gasto="${escapeHtml(g.id)}">
     <span class="gt-mini" data-boleta="${escapeHtml(g.archivoId || "")}">${GT_SVG.boleta}</span>
     <span class="gt-fila-txt"><b>${escapeHtml(g.comercio || g.categoria)}</b><small>${GT_ICONOS[g.categoria] || ""} ${escapeHtml(g.categoria)} · ${gtFecha(g.fecha)}${g.nota ? " · " + escapeHtml(g.nota) : ""}</small></span>
     ${observado ? '<span class="gt-chip ambar">Observado</span>' : ""}
+    ${g.personal ? '<span class="gt-chip gris">Personal</span>' : ""}
     <b class="gt-monto">${gtClp(g.monto)}</b>
   </button>`;
+}
+
+/** v0.27 · «Este mes»: gastado, abonado y por cobrar por proyecto, y registro de abonos (dinero que te depositaron por un proyecto). */
+function gtResumenHtml(d) {
+  const r = d.resumen;
+  if (!r) return "";
+  const t = r.totales;
+  const proys = GT.proyectos.length ? GT.proyectos : [{ id: d.proyectoId, nombre: "Proyecto" }];
+  const filas = r.proyectos.map((p) => `<div class="gt-mes-fila"><span><b>${escapeHtml(p.nombre)}</b></span><span class="gt-mes-num">${gtClp(p.gastado)}</span><span class="gt-mes-num">${gtClp(p.abonado)}</span><span class="gt-mes-num"><b>${gtClp(p.porCobrar)}</b></span></div>`).join("");
+  return `<div class="card gt-mes">
+    <div class="gt-tit"><h2>Este mes · ${escapeHtml(r.texto)}</h2></div>
+    ${r.proyectos.length ? `<div class="gt-mes-tabla"><div class="gt-mes-fila gt-mes-cab"><span>Proyecto</span><span class="gt-mes-num">Gastado</span><span class="gt-mes-num">Abonado</span><span class="gt-mes-num">${t.porCobrar < 0 ? "A favor empresa" : "Por cobrar"}</span></div>${filas}
+      <div class="gt-mes-fila gt-mes-tot"><span><b>Total</b></span><span class="gt-mes-num">${gtClp(t.gastado)}</span><span class="gt-mes-num">${gtClp(t.abonado)}</span><span class="gt-mes-num"><b>${gtClp(Math.abs(t.porCobrar))}</b></span></div></div>`
+      : '<p class="muted gt-vacio">Sin gastos ni abonos este mes.</p>'}
+    ${r.abonos.length ? `<div class="gt-lista">${r.abonos.map((a) => `<div class="gt-fila estatica"><span class="gt-fila-txt"><b>Abono ${gtClp(a.monto)} · ${escapeHtml(a.proyecto)}</b><small>${gtFecha(a.fecha)}${a.nota ? " · " + escapeHtml(a.nota) : ""}</small></span>${a.quitable ? `<button type="button" class="gt-x" data-quitar-abono="${escapeHtml(a.id)}">Quitar</button>` : ""}</div>`).join("")}</div>` : ""}
+    <details class="gt-mas gt-abono"><summary>Registrar un abono (te depositaron plata)</summary>
+      <label for="gtAbProy">Proyecto</label><select id="gtAbProy">${proys.map((p) => `<option value="${escapeHtml(p.id)}" ${p.id === d.proyectoId ? "selected" : ""}>${escapeHtml(p.nombre)}</option>`).join("")}</select>
+      <label for="gtAbMonto">Monto (CLP)</label><input type="text" id="gtAbMonto" class="gt-monto-in" inputmode="numeric" autocomplete="off" placeholder="$ 0">
+      <label for="gtAbFecha">Fecha</label><input type="date" id="gtAbFecha" value="${gtHoy()}" max="${gtHoy()}">
+      <label for="gtAbNota">Nota (opcional)</label><input type="text" id="gtAbNota" placeholder="Ej.: transferencia 1 de 2">
+      <div class="gt-problemas" id="gtAbProblema" aria-live="polite"></div>
+      <button type="button" class="btn" id="gtAbGuardar">Registrar abono</button>
+    </details>
+    <p class="muted gt-pie">El resumen con Excel y PDF está en el Sistema (Gastos › Resumen del mes).</p>
+  </div>`;
+}
+function gtEnlazarResumen(el) {
+  const m = el.querySelector("#gtAbMonto");
+  if (m) m.addEventListener("input", (e) => { const n = gtLeerMonto(e.target.value); e.target.value = n == null ? "" : gtClp(n); });
+  const g = el.querySelector("#gtAbGuardar");
+  if (g) g.addEventListener("click", async () => {
+    const monto = gtLeerMonto(el.querySelector("#gtAbMonto").value);
+    const aviso = el.querySelector("#gtAbProblema");
+    if (!(monto > 0)) { aviso.innerHTML = '<div class="gt-aviso">Falta el monto del abono.</div>'; return; }
+    g.disabled = true;
+    try {
+      await SistemaConexion.registrarAbono({ proyectoId: el.querySelector("#gtAbProy").value, monto, fecha: el.querySelector("#gtAbFecha").value, nota: el.querySelector("#gtAbNota").value });
+      toast("Abono de " + gtClp(monto) + " registrado");
+      renderGastos();
+    } catch (e) { aviso.innerHTML = '<div class="gt-aviso">' + escapeHtml(e && e.message ? e.message : String(e)) + "</div>"; g.disabled = false; }
+  });
+  el.querySelectorAll("[data-quitar-abono]").forEach((x) => x.addEventListener("click", async () => {
+    const id = x.dataset.quitarAbono;
+    x.disabled = true;
+    try {
+      await SistemaConexion.quitarAbono(id);
+      gtAvisoDeshacer("Abono quitado", async () => { await SistemaConexion.restaurarAbono(id); renderGastos(); }, "Abono restaurado");
+      renderGastos();
+    } catch (e) { toast(e && e.message ? e.message : "No se pudo quitar"); x.disabled = false; }
+  }));
+}
+/** Eliminar desde la lista: pide confirmar y deja 5 s para deshacer. */
+async function gtBorrarFila(id, gastos) {
+  const g = gastos.find((y) => y.id === id);
+  if (!g) return;
+  if (!confirm(`¿Eliminar el gasto de ${gtClp(g.monto)}${g.comercio ? " en " + g.comercio : ""} (${gtFecha(g.fecha)})?\n\nPuedes deshacerlo unos segundos después.`)) return;
+  try {
+    await SistemaConexion.eliminarGasto(id);
+    gtAvisoDeshacer("Gasto eliminado", async () => { await SistemaConexion.restaurarGasto(id); renderGastos(); });
+    renderGastos();
+  } catch (e) { toast(e && e.message ? e.message : "No se pudo eliminar"); }
 }
 
 function gtRendicionHtml(r) {
@@ -230,6 +300,7 @@ function abrirFormGasto(g) {
         <label for="gtComercio">Comercio</label><input type="text" id="gtComercio" value="${escapeHtml(g ? g.comercio : "")}" placeholder="Ej.: estación de servicio, hostal">
         <label for="gtNota">Nota</label><input type="text" id="gtNota" value="${escapeHtml(g ? g.nota : "")}" placeholder="Ej.: combustible camioneta para el traslado">
       </details>
+      <label class="gt-check"><input type="checkbox" id="gtPersonal" ${g && g.personal ? "checked" : ""}> Es un gasto personal (no se cobra ni se rinde)</label>
       <div class="gt-problemas" aria-live="polite"></div>
       <div class="gt-acciones">
         <button type="submit" class="btn" data-ir="cerrar">Guardar</button>
@@ -306,6 +377,7 @@ async function gtGuardar(otro) {
     proyectoId: $h("#gtProyIn").value,
     comercio: $h("#gtComercio").value,
     nota: $h("#gtNota").value,
+    personal: $h("#gtPersonal").checked,
   };
   const faltan = [];
   if (!H.archivo && !(H.gasto && H.gasto.archivoId)) faltan.push("Falta la foto de la boleta o del comprobante.");
@@ -369,7 +441,7 @@ function cerrarFormGasto() {
 }
 
 /** Aviso con botón «Deshacer» (5 s). */
-function gtAvisoDeshacer(msg, deshacer) {
+function gtAvisoDeshacer(msg, deshacer, textoListo) {
   let a = document.getElementById("gtDeshacer");
   if (!a) { a = document.createElement("div"); a.id = "gtDeshacer"; a.className = "gt-deshacer"; document.body.appendChild(a); }
   a.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button">Deshacer</button>`;
@@ -379,7 +451,7 @@ function gtAvisoDeshacer(msg, deshacer) {
   a.querySelector("button").addEventListener("click", async () => {
     clearTimeout(GT.avisoTimer);
     a.remove();
-    try { await deshacer(); toast("Gasto restaurado"); } catch (e) { toast(e && e.message ? e.message : "No se pudo deshacer"); }
+    try { await deshacer(); toast(textoListo || "Gasto restaurado"); } catch (e) { toast(e && e.message ? e.message : "No se pudo deshacer"); }
   });
 }
 

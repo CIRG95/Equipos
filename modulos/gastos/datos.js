@@ -10,7 +10,7 @@ import { enviarAPapelera, restaurar, eliminarDefinitivo } from '../../compartido
 import { guardarArchivo, archivoAPapelera, urlArchivo } from '../../compartido/archivos.js';
 import { numeroSiguiente, estadoRendicion, eventosDe } from './modelo.js';
 
-export const VERSION_MODULO = '0.1a';
+export const VERSION_MODULO = '0.2';
 export const SCHEMA_VERSION = 1;
 export const ALM = { gastos: 'gastos_gastos', rendiciones: 'gastos_rendiciones', eventos: 'gastos_eventos' };
 
@@ -137,7 +137,7 @@ export async function enviarRendicion({ personaId, proyectoId, rendicionId = nul
   const { gastos, rendiciones, eventos } = await cargarTodo();
   let r = rendicionId ? rendiciones.find(x => x.id === rendicionId) : null;
   if (r && estadoRendicion(eventosDe(eventos, r.id)) !== 'devuelta') throw new Error('Esta rendición ya está enviada.');
-  const sinEnviar = gastos.filter(g => g.personaId === personaId && g.proyectoId === proyectoId && !g.rendicionId);
+  const sinEnviar = gastos.filter(g => !g.personal && g.personaId === personaId && g.proyectoId === proyectoId && !g.rendicionId);
   const propios = r ? gastos.filter(g => g.rendicionId === r.id) : [];
   const incluidos = [...propios, ...sinEnviar];
   if (!incluidos.length) throw new Error('No hay gastos para enviar.');
@@ -162,10 +162,11 @@ export async function pagarRendicion(r, { fecha = hoyISO(), monto = 0, reintegro
 }
 
 /** RRHH registra un depósito de fondo por rendir (antes o después de gastar). rendicionId opcional. */
-export async function registrarDeposito({ personaId, proyectoId, monto, fecha = hoyISO(), rendicionId = null, nota = '' }) {
-  if (!personaId || !proyectoId) throw new Error('Elige la persona y el proyecto del depósito.');
-  if (!(monto > 0)) throw new Error('Falta el monto del depósito.');
-  await guardarVarios([evento({ tipo: 'deposito', personaId, proyectoId, rendicionId, monto: Math.round(monto), fecha, nota })]);
+export async function registrarDeposito({ personaId, proyectoId, monto, fecha = hoyISO(), rendicionId = null, nota = '', origen = 'rrhh' }) {
+  if (!personaId || !proyectoId) throw new Error('Elige la persona y el proyecto del abono.');
+  if (!(monto > 0)) throw new Error('Falta el monto del abono.');
+  // v0.27 · origen 'persona': la persona anota el abono que recibió (siempre ligado a un proyecto); 'rrhh': lo registra Administración.
+  await guardarVarios([evento({ tipo: 'deposito', personaId, proyectoId, rendicionId, monto: Math.round(monto), fecha, nota, origen })]);
 }
 
 /** Un depósito registrado por error se manda a la papelera (los demás eventos no se borran). */

@@ -1,4 +1,4 @@
-// modulos/gastos/gastos.js — PUERTA DE ENTRADA del módulo Gastos (Gastos 0.1, Sistema v0.13).
+// modulos/gastos/gastos.js — PUERTA DE ENTRADA del módulo Gastos (Gastos 0.2, Sistema v0.27; nació en 0.1 en la v0.13).
 // Gasto con la foto de su boleta dentro de su proyecto (u «Oficina»), rendición por persona y proyecto con
 // fondo por rendir, y RRHH que devuelve con motivo o registra el pago. Salidas Excel y PDF con boletas.
 // Fuera de la 0.1: OCR, Gmail, cartola y otras monedas (siguen en la app personal Rendición Terreno).
@@ -17,8 +17,9 @@ export function iniciar({ personaId } = {}) {
 }
 
 /**
- * contexto: { rol, personaId, vista?, id? } → { desmontar(), refrescar() }
- *   vista: null (inicio) | 'proyecto' (id = proyectoId) | 'nuevo' (id = proyectoId opcional) | 'gasto' (id = gastoId) | 'rendicion' (id)
+ * contexto: { rol, personaId, vista?, id?, proyectoFiltro? } → { desmontar(), refrescar() }
+ *   vista: null (inicio) | 'proyecto' (id = proyectoId) | 'nuevo' (id = proyectoId opcional) | 'gasto' (id = gastoId) | 'rendicion' (id) | 'mes' (id = 'aaaa-mm', opcional)
+ *   proyectoFiltro: proyecto elegido arriba en el Sistema (v0.27); '' o null = todos.
  */
 export function montar(contenedor, contexto) {
   iniciar({ personaId: contexto.personaId });

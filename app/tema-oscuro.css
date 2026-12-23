@@ -152,6 +152,9 @@ html[data-tema="oscuro"] .ini-grupo>summary::before{color:var(--tinta-3,#8E969E)
 html[data-tema="oscuro"] .ini-semaforo-fila{border-top:1px solid var(--borde,#363B38);}
 html[data-tema="oscuro"] .ini-semaforo-fila:hover{background:var(--fondo-2,#222624);}
 html[data-tema="oscuro"] .ck-plantilla{border:1px solid var(--borde,#363B38);}
+html[data-tema="oscuro"] body[data-modo="pc"] .sis-lateral .sis-menu-item:hover{background:var(--fondo-2, #222624);}
+html[data-tema="oscuro"] body[data-modo="pc"] .sis-yo-lat:hover{background:var(--fondo-2, #222624);}
+html[data-tema="oscuro"] .sis-plegar:hover{background:var(--fondo-2, #222624);}
 /* ── modulos/equipos/equipos.css ── */
 html[data-tema="oscuro"] .mod-equipos{--eq-bg:var(--bg, #292821); --eq-surface:var(--surface, #1F1F1F); --eq-ink:var(--ink, #DCDFE2); --eq-primary:var(--primary, #E8855D); --eq-primary-dark:var(--primary-dark, #DCDFE2); --eq-accent:var(--accent, #E8855D); --eq-line:var(--line, #3B3935); --eq-line-soft:#34322D; --eq-line-faint:#2D2B25; --eq-muted:var(--muted, #A2A7AC); --eq-label:#B8BCC1; --eq-danger:var(--danger, #DF7068); --eq-ok:var(--ok, #99EAE4);}
 html[data-tema="oscuro"] .eq-pestana.activa{background:var(--marca-suave, #24312F);}

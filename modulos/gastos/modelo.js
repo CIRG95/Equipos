@@ -98,7 +98,7 @@ export function numeroSiguiente(rendiciones, personaId) {
 export function libroCuenta({ rendiciones, gastos, eventos, personaId, proyectoId }) {
   const rs = rendiciones.filter(r => vivo(r) && r.personaId === personaId && r.proyectoId === proyectoId)
     .sort((a, b) => (a.numero || 0) - (b.numero || 0));
-  const gs = gastos.filter(g => vivo(g) && g.personaId === personaId && g.proyectoId === proyectoId);
+  const gs = gastos.filter(g => vivo(g) && !g.personal && g.personaId === personaId && g.proyectoId === proyectoId);
   const deps = eventos.filter(e => vivo(e) && e.tipo === 'deposito' && e.personaId === personaId && e.proyectoId === proyectoId).sort(cronologico);
 
   const info = rs.map(r => {
@@ -163,7 +163,7 @@ export function avisosGastos({ rol, personaId, rendiciones, eventos }) {
 /** Resumen de un proyecto para su ficha: cantidad por estado, totales y lo pendiente de pago. */
 export function resumenProyecto({ proyectoId, rendiciones, gastos, eventos }) {
   const rs = rendiciones.filter(r => vivo(r) && r.proyectoId === proyectoId);
-  const gs = gastos.filter(g => vivo(g) && g.proyectoId === proyectoId);
+  const gs = gastos.filter(g => vivo(g) && !g.personal && g.proyectoId === proyectoId);
   const porEstado = { borrador: 0, enviada: 0, devuelta: 0, pagada: 0 };
   let porPagar = 0;
   const personas = new Set([...rs.map(r => r.personaId), ...gs.map(g => g.personaId)]);
@@ -187,3 +187,69 @@ export function porCategoria(gastos) {
 }
 
 export const ordenGastos = (a, b) => (a.fecha || '').localeCompare(b.fecha || '') || (a.creadoEn || '').localeCompare(b.creadoEn || '');
+
+
+// ───────── v0.27 · Gastos 0.2: gastos personales y resumen del mes ─────────
+//   · Un gasto «personal» (g.personal) no se cobra ni se rinde: queda fuera del borrador, de las rendiciones y de los totales.
+//   · Abono = depósito (evento 'deposito') que una persona recibe de la empresa por un proyecto. Siempre va a un proyecto.
+//   · Resumen del mes por proyecto: gastado (sin personales) − abonado = por cobrar (positivo: la empresa debe a la persona).
+
+export const esPersonal = g => !!(g && g.personal);
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** '2026-12-05' → '2026-12'. */
+export const mesDe = fecha => String(fecha || '').slice(0, 7);
+
+/** '2026-12' → 'Diciembre 2026'. */
+export function nombreMes(mes) {
+  const [a, m] = String(mes || '').split('-').map(Number);
+  if (!a || !m || m < 1 || m > 12) return '';
+  return `${MESES[m - 1][0].toUpperCase()}${MESES[m - 1].slice(1)} ${a}`;
+}
+
+/** Mes anterior o siguiente: sumarMeses('2026-01', -1) → '2025-12'. */
+export function sumarMeses(mes, n) {
+  const [a, m] = String(mes).split('-').map(Number);
+  const t = a * 12 + (m - 1) + n;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+}
+
+/** Meses (más reciente primero) con gastos o abonos, más el mes de `hoy` para que siempre haya uno. */
+export function mesesConDatos({ gastos, eventos, hoy }) {
+  const s = new Set();
+  if (hoy) s.add(mesDe(hoy));
+  for (const g of gastos) if (vivo(g) && g.fecha) s.add(mesDe(g.fecha));
+  for (const e of eventos) if (vivo(e) && e.tipo === 'deposito' && e.fecha) s.add(mesDe(e.fecha));
+  return [...s].filter(Boolean).sort().reverse();
+}
+
+/**
+ * Resumen de un mes, por proyecto.
+ *   personaId: null = todas las personas (RRHH); un id = solo esa persona.
+ *   proyectoId: null = todos; un id = solo ese proyecto.
+ * Devuelve { mes, proyectos: [{ proyectoId, gastos, abonos, gastado, abonado, porCobrar, anterior, acumulado, porCategoria }],
+ *   personales, abonos, totales: { gastado, abonado, porCobrar, anterior, acumulado, personal, nGastos } }.
+ * «anterior» = lo que quedó por cobrar de meses anteriores en ese proyecto (gastado − abonado hasta el día antes del mes).
+ */
+export function resumenMes({ mes, gastos, eventos, personaId = null, proyectoId = null }) {
+  const filtro = x => vivo(x) && (!personaId || x.personaId === personaId) && (!proyectoId || x.proyectoId === proyectoId);
+  const gs = gastos.filter(filtro);
+  const abonosTodos = eventos.filter(e => filtro(e) && e.tipo === 'deposito');
+  const cobrables = gs.filter(g => !g.personal);
+  const ids = new Set([
+    ...cobrables.filter(g => mesDe(g.fecha) === mes).map(g => g.proyectoId),
+    ...abonosTodos.filter(e => mesDe(e.fecha) === mes).map(e => e.proyectoId),
+  ]);
+  const proyectos = [...ids].filter(Boolean).map(pid => {
+    const g = cobrables.filter(x => x.proyectoId === pid && mesDe(x.fecha) === mes).sort(ordenGastos);
+    const a = abonosTodos.filter(x => x.proyectoId === pid && mesDe(x.fecha) === mes).sort((x, y) => (x.fecha || '').localeCompare(y.fecha || ''));
+    const gastado = suma(g), abonado = suma(a);
+    const anterior = suma(cobrables.filter(x => x.proyectoId === pid && mesDe(x.fecha) < mes)) - suma(abonosTodos.filter(x => x.proyectoId === pid && mesDe(x.fecha) < mes));
+    return { proyectoId: pid, gastos: g, abonos: a, gastado, abonado, porCobrar: gastado - abonado, anterior, acumulado: anterior + gastado - abonado, porCategoria: porCategoria(g) };
+  }).sort((x, y) => y.gastado - x.gastado || String(x.proyectoId).localeCompare(String(y.proyectoId)));
+  const personales = gs.filter(g => g.personal && mesDe(g.fecha) === mes).sort(ordenGastos);
+  const abonos = abonosTodos.filter(e => mesDe(e.fecha) === mes).sort((x, y) => (x.fecha || '').localeCompare(y.fecha || ''));
+  const t = k => proyectos.reduce((n, p) => n + p[k], 0);
+  return { mes, proyectos, personales, abonos, totales: { gastado: t('gastado'), abonado: t('abonado'), porCobrar: t('porCobrar'), anterior: t('anterior'), acumulado: t('acumulado'), personal: suma(personales), nGastos: proyectos.reduce((n, p) => n + p.gastos.length, 0) } };
+}

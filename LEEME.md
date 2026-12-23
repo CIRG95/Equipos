@@ -1,4 +1,13 @@
-# Sistema de trabajo — v0.26 · Terreno 0.9.1
+# Sistema de trabajo — v0.27 · Terreno 0.9.2
+
+## Qué cambia en v0.27 (plataforma de trabajo + Gastos 0.2)
+Pedido por Camilo el 23-dic: «ahora la app Sistema será una plataforma de trabajo… busca todos los cambios para hacerla lo más óptima para trabajar y simple para implementar a la empresa».
+- **Menú lateral** (computador): Inicio · Trabajo (Proyectos, Monografías, Herramientas) · Recursos (Equipos, Personas, Conocimiento) · Finanzas (Gastos, Administración, Comercial). Se puede plegar a íconos. Cada rol ve solo lo suyo y los números rojos avisan pendientes (hoy: Gastos y Equipos). En el teléfono sigue la barra de abajo. Planificación sigue siendo una pestaña del proyecto (no está en el menú).
+- **Barra superior:** filtro de proyecto, búsqueda (Ctrl K o /) y botón **+ Nuevo** con lo que cada rol puede crear.
+- **Filtro de proyecto:** elige un proyecto y Proyectos, Calendario, Entregas, Vuelos y Gastos muestran solo ese (chip visible con ×). Se recuerda en este equipo.
+- **Gastos 0.2:** botón **Eliminar** visible en cada gasto (con confirmación y Deshacer), gastos **personales** que no se cobran ni se rinden, **abonos** (dinero que te depositaron) siempre por proyecto, y **Resumen del mes** por proyecto con Excel (varias hojas, con fórmulas) y PDF. Lo mismo en Terreno 0.9.2.
+- **Puesta en marcha:** guía de 5 pasos en Inicio para Jefatura y RRHH; **modo práctica** (`?practica=1`, datos inventados, base y almacenamiento aparte, sin nube); enlace y QR para el equipo, «Copiar reporte del problema», Novedades y recordatorio semanal de respaldo (Configuración › Ayuda y respaldo).
+- No se hizo carga diferida de módulos: el Sistema es un script clásico que abre con doble clic, y eso no lo permite. Sigue pendiente la lectura automática de boletas.
 
 ## Qué cambia en v0.26 (revisión de optimización)
 Sin cambios de funcionamiento. Se quitaron dos funciones sin uso del módulo Equipos (`obtenerEquipo`, `registrarUsoConAlerta`). Las demás funciones y el paquete de conexión quedan igual.

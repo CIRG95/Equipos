@@ -1,4 +1,7 @@
-# Sistema de trabajo — v0.25 · Terreno 0.9.1
+# Sistema de trabajo — v0.26 · Terreno 0.9.1
+
+## Qué cambia en v0.26 (revisión de optimización)
+Sin cambios de funcionamiento. Se quitaron dos funciones sin uso del módulo Equipos (`obtenerEquipo`, `registrarUsoConAlerta`). Las demás funciones y el paquete de conexión quedan igual.
 
 ## Qué cambia en v0.25 (tiempos de vuelo como el control)
 - Matrice 400 + L3: a GSD 3,0 cm la altura ahora es 298,9 m (igual que el control) y no 307 m.

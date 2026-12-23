@@ -34,13 +34,14 @@ const chipHab = (h, si = 'Habilitado', no = 'No habilitado') => (!h ? '<span cla
 export async function proyectos(ctx, sub = null) {
   if (sub === 'calendario') {
     ctx.estado.cal = ctx.estado.cal || { modo: leerLS('env_cal_modo') || 'mes', ref: hoyISO(), proyecto: '' };
+    if (ctx.proyectoFiltro) ctx.estado.cal.proyecto = ctx.proyectoFiltro; // v0.27 · filtro global de proyecto
     return `<div class="sis-cab"><h1>Calendario</h1>${botonNuevo(ctx)}</div>${await vistaCalendario({ ...ctx.estado.cal, rol: ctx.rol })}`;
   }
   if (sub === 'registro') return registroMandantes(ctx);
   const [lista, personas, equipos, vuelos, eventos] = await Promise.all([listarProyectos(), listarPersonas(), Equipos.listarEquiposConEstado(), Vuelos.listarVuelos().catch(() => []), eventosEntre(hoyISO(), sumarDias(hoyISO(), 90)).catch(() => [])]);
   const nomPers = id => (personas.find(p => p.id === id) || {}).nombre || '';
   const enProyecto = id => equipos.filter(e => e.ubicacion.lugar === 'terreno' && e.ubicacion.proyectoId === id).length;
-  const activos = lista.filter(p => p.id !== OFICINA_ID && p.estado !== 'cerrado');
+  const activos = lista.filter(p => p.id !== OFICINA_ID && p.estado !== 'cerrado' && (!ctx.proyectoFiltro || p.id === ctx.proyectoFiltro)); // v0.27 · filtro global de proyecto
   const eliminados = (await enPapelera('compartido_proyectos')).map(x => x.registro);
   const segs = Object.fromEntries(await Promise.all(activos.map(async p => [p.id, await Seguimiento.resumenDeProyecto(p.id).catch(() => null)])));
   const vista = leerLS('env_proyectos_vista2') === 'etapas' ? 'etapas' : 'tarjetas';
@@ -427,7 +428,7 @@ export async function proyecto(ctx, id) {
         <h2>Certificados para el mandante</h2>
         ${certsHtml}
       </section>`, gastos: `      <section class="sis-tarjeta">
-        <div class="sis-cab"><h2>Gastos del proyecto</h2><a class="sis-btn chico" href="#/gastos/proyecto/${esc(id)}">${ctx.rol === 'rrhh' ? 'Rendiciones' : 'Abrir'}</a></div>
+        <div class="sis-cab"><h2>Gastos del proyecto</h2><span class="sis-acciones"><a class="sis-btn chico" href="#/gastos/proyecto/${esc(id)}">${ctx.rol === 'rrhh' ? 'Rendiciones' : 'Abrir'}</a><a class="sis-btn chico" href="#/gastos/mes">Resumen del mes</a></span></div>
         ${gas && (gas.gastos || gas.depositos) ? `<div class="sis-datos">
             <div class="sis-dato"><span>Gastado</span><b class="mono">${clp(gas.gastado)}</b></div>
             <div class="sis-dato"><span>Fondo depositado</span><b class="mono">${clp(gas.depositos)}</b></div>

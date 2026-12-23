@@ -112,6 +112,7 @@ document.getElementById("btnCatastroTiposDefault").addEventListener("click", () 
 /* "Acerca de esta versión": lo mismo que trae el README, dentro de la app. */
 const APP_NOTAS = {
   cambios: [
+    "Versión 0.9.2: en Gastos, el botón «Eliminar» está a la vista en cada gasto (con confirmación y «Deshacer»); puedes marcar un gasto como personal (no se cobra ni se rinde); la tarjeta «Este mes» muestra lo gastado, lo abonado y lo que queda por cobrar por proyecto; y puedes registrar los abonos que te depositan, siempre por proyecto. Paquete de conexión 1.9.",
     "Versión 0.9.1: nombres internos genéricos (paquete de conexión 1.8, archivo js/sistema-conexion.js). La primera vez que se abre, copia sola los datos y la vinculación de la versión anterior: no hay que volver a vincular.",
     "Versión 0.9.0: el Sistema prepara y el teléfono registra. Con el teléfono vinculado, el checklist de cada trabajo, el semáforo de nivelación y los tipos de catastro vienen del Sistema (Configuración › Checklist de terreno); en el teléfono solo se marcan.",
     "Al elegir un proyecto del Sistema, la jornada trae cargado el checklist de sus tipos de trabajo (ya no hay que elegir los trabajos). «Cambiar» permite ajustarlo.",

@@ -8,6 +8,7 @@ import { listarPersonas } from '../compartido/catalogos.js';
 import { resolverUrlTerreno } from './url-terreno.js';
 import { COLORES_MARCA, NOMBRE_ROL_PERSONA, ROLES } from './catalogo.js';
 import { VERSION_SISTEMA, MODULOS_INCLUIDOS } from './version.js';
+import { tarjetaAyuda } from './puesta-en-marcha.js';
 import { vacio } from './vistas-ui.js';
 import { TEMAS, NOMBRE_TEMA, preferenciaTema } from './tema.js';
 import { obtener } from '../compartido/almacen.js';
@@ -92,6 +93,7 @@ export async function configuracion(ctx) {
         <p class="sis-tenue">Los datos se guardan primero en este equipo y se sincronizan cuando hay conexión.</p>
       </section>
 
+      ${await tarjetaAyuda(ctx)}
       ${tarjetaVerComo(ctx)}
       ${await tarjetaTiempos()}
       ${await tarjetaChecklistTerreno()}

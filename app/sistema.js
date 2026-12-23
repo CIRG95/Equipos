@@ -3,8 +3,10 @@
 // y monta cada módulo en el contenedor por su puerta de entrada.
 // Se empaqueta con esbuild en sistema-app.js (script clásico), igual que equipos-app.js.
 
-import { listarPersonas, guardarPersona } from '../compartido/catalogos.js';
-import { leerTexto as leer, escribirTexto as escribir } from '../compartido/util.js';
+import { PRACTICA, sembrarPractica } from '../compartido/practica.js'; // primero: aísla el almacenamiento en el modo práctica
+import { listarPersonas, guardarPersona, guardarProyecto } from '../compartido/catalogos.js';
+import { leerTexto as leer, escribirTexto as escribir, hoyISO } from '../compartido/util.js';
+import * as GastosDatos from '../modulos/gastos/datos.js';
 import * as Equipos from '../modulos/equipos/equipos.js';
 import * as Vuelos from '../modulos/vuelos/vuelos.js';
 import * as Seguimiento from '../modulos/seguimiento/seguimiento.js';
@@ -13,6 +15,9 @@ import * as Gastos from '../modulos/gastos/gastos.js';
 import * as Administracion from '../modulos/administracion/administracion.js';
 import * as Planificacion from '../modulos/planificacion/planificacion.js';
 import { iniciarBuscador } from './buscador.js';
+import { opcionesNuevo, htmlNuevo } from './nuevo.js';
+import { listarProyectos } from '../compartido/catalogos.js';
+import { manejarAyuda, vigilarErrores } from './puesta-en-marcha.js';
 import { iniciarPanelNube } from './nube-panel.js';
 import { VISTAS, AL_PINTAR, manejarEnvio, manejarClic, manejarCambio, avisosPara, marcarAvisoVisto } from './vistas.js';
 import { ROLES, textosTipos } from './catalogo.js';
@@ -92,17 +97,21 @@ const TODOS = ['terreno', 'rrhh', 'direccion'];
 const GESTION = ['rrhh', 'direccion']; // Recursos Humanos y Jefatura
 // Pantallas sin pestaña propia en el menú (se abren desde el encabezado).
 const FUERA_DE_MENU = { configuracion: { ruta: 'configuracion', texto: 'Configuración', roles: TODOS }, quien: { ruta: 'quien', texto: '¿Quién eres?', roles: TODOS } };
+// v0.27: cada sección tiene un grupo para la barra lateral del computador (Trabajo · Recursos · Finanzas). El orden de esta lista es el del teléfono
+// (las primeras cuatro van abajo, el resto en «Más»); en el computador el grupo manda. Monografías sale de Herramientas y pasa a Trabajo.
+const GRUPOS = ['', 'Trabajo', 'Recursos', 'Finanzas'];
 const MENU = [
-  { ruta: 'inicio', texto: 'Inicio', roles: TODOS, tambien: ['avisos'] },
+  { ruta: 'inicio', texto: 'Inicio', roles: TODOS, tambien: ['avisos'], grupo: '' },
   // v0.18: Planificación y Vuelos viven dentro del proyecto (pestaña Planificación); la lista de vuelos está en Proyectos › Vuelos.
-  { ruta: 'proyectos', texto: 'Proyectos', roles: TODOS, tambien: ['proyecto', 'encargo', 'proyecto-tecnico', 'seguimiento', 'seguridad', 'planificacion', 'vuelos'] },
-  { ruta: 'equipos', texto: 'Equipos', roles: TODOS, tambien: ['sensores'] },
-  { ruta: 'personal', texto: 'Personas', roles: TODOS },
-  { ruta: 'administracion', texto: 'Administración', roles: ['rrhh', 'direccion'] },
-  { ruta: 'gastos', texto: 'Gastos', roles: ['terreno', 'rrhh'] },
-  { ruta: 'comercial', texto: 'Comercial', roles: ['direccion'] },
-  { ruta: 'herramientas', texto: 'Herramientas', roles: ['terreno'], tambien: ['monografias'] },
-  { ruta: 'conocimiento', texto: 'Conocimiento', roles: TODOS },
+  { ruta: 'proyectos', texto: 'Proyectos', roles: TODOS, tambien: ['proyecto', 'encargo', 'proyecto-tecnico', 'seguimiento', 'seguridad', 'planificacion', 'vuelos'], grupo: 'Trabajo' },
+  { ruta: 'gastos', texto: 'Gastos', roles: ['terreno', 'rrhh'], grupo: 'Finanzas' },
+  { ruta: 'equipos', texto: 'Equipos', roles: TODOS, tambien: ['sensores'], grupo: 'Recursos' },
+  { ruta: 'personal', texto: 'Personas', roles: TODOS, grupo: 'Recursos' },
+  { ruta: 'monografias', texto: 'Monografías', roles: ['terreno'], grupo: 'Trabajo' },
+  { ruta: 'herramientas', texto: 'Herramientas', roles: ['terreno'], grupo: 'Trabajo' },
+  { ruta: 'administracion', texto: 'Administración', roles: ['rrhh', 'direccion'], grupo: 'Finanzas' },
+  { ruta: 'comercial', texto: 'Comercial', roles: ['direccion'], grupo: 'Finanzas' },
+  { ruta: 'conocimiento', texto: 'Conocimiento', roles: TODOS, grupo: 'Recursos' },
 ];
 // Sub-pestañas de cada sección: [enlace, texto, ¿activa?(ruta)]
 const SUBNAV = {
@@ -126,8 +135,12 @@ const SUBNAV = {
     ['#/personal/vacaciones', 'Mis vacaciones', r => r.arg === 'vacaciones', ['terreno']],
     ['#/personal/carpetas', 'Carpetas de arranque', r => ['carpetas', 'carpeta', 'carpeta-proyecto', 'licitaciones', 'licitacion'].includes(r.arg), GESTION],
   ],
+  gastos: [
+    ['#/gastos', 'Mis gastos', r => r.base === 'gastos' && !['mes', 'rendicion', 'proyecto'].includes(r.arg), ['terreno']],
+    ['#/gastos', 'Rendiciones', r => r.base === 'gastos' && r.arg !== 'mes', ['rrhh']],
+    ['#/gastos/mes', 'Resumen del mes', r => r.base === 'gastos' && r.arg === 'mes'],
+  ],
   herramientas: [
-    ['#/monografias', 'Monografías', r => r.base === 'monografias'],
     ['#/herramientas/vuelo-rapido', 'Vuelo rápido', r => r.base === 'herramientas' && r.arg === 'vuelo-rapido', ['terreno']],
     ['#/herramientas/kml', 'Limpieza de KMZ', r => r.base === 'herramientas' && r.arg === 'kml'],
     ['#/herramientas/pronostico', 'Pronóstico rápido', r => r.base === 'herramientas' && r.arg === 'pronostico'],
@@ -140,17 +153,24 @@ function htmlSubnav(item, ruta) {
 }
 const CABEN_ABAJO = 5; // en el teléfono, si hay más secciones, las últimas van en «Más»
 
+let insignias = {}; // ruta → cantidad de pendientes (se llena en pintarAvisos)
 function pintarMenu(base) {
   const items = MENU.filter(m => m.roles.includes(selRol.value));
+  const orden = new Map();
+  items.forEach((m, i) => orden.set(m, GRUPOS.indexOf(m.grupo || '') * 100 + i * 2 + 1));
   const enlace = m => {
     const activo = m.ruta === base || (m.tambien || []).includes(base);
-    return `<a href="#/${m.ruta}" class="sis-menu-item${activo ? ' activo' : ''}${m.pronto ? ' pronto' : ''}"${activo ? ' aria-current="page"' : ''} title="${m.texto}">${ICONOS_MENU[m.ruta] || ''}<span>${m.texto}</span>${m.pronto ? '<small>pronto</small>' : ''}</a>`;
+    const n = insignias[m.ruta] || 0;
+    return `<a href="#/${m.ruta}" data-ruta="${m.ruta}" style="--o:${orden.get(m)}" class="sis-menu-item${activo ? ' activo' : ''}${m.pronto ? ' pronto' : ''}"${activo ? ' aria-current="page"' : ''} title="${m.texto}">${ICONOS_MENU[m.ruta] || ''}<span>${m.texto}</span>${m.pronto ? '<small>pronto</small>' : ''}<i class="sis-insignia" data-n="${n}"${n ? '' : ' hidden'}>${n > 9 ? '9+' : n}</i></a>`;
   };
   const principales = items.length > CABEN_ABAJO ? items.slice(0, CABEN_ABAJO - 1) : items;
   const extra = items.slice(principales.length);
   const extraActivo = extra.some(m => m.ruta === base || (m.tambien || []).includes(base));
+  // Títulos de grupo: solo se ven en la barra lateral del computador (en el teléfono se ocultan).
+  const titulos = GRUPOS.filter(g => g && items.some(m => m.grupo === g))
+    .map(g => `<span class="sis-menu-grupo" style="--o:${GRUPOS.indexOf(g) * 100}" aria-hidden="true">${g}</span>`).join('');
   menu.classList.remove('abierto');
-  menu.innerHTML = principales.map(enlace).join('') +
+  menu.innerHTML = titulos + principales.map(enlace).join('') +
     (extra.length ? `<div class="sis-menu-extra" id="sis-menu-extra">${extra.map(enlace).join('')}</div>
       <button type="button" class="sis-menu-mas${extraActivo ? ' activo' : ''}" aria-expanded="false" aria-controls="sis-menu-extra">${ICONOS_MENU.mas}<span>Más</span></button>` : '');
 }
@@ -163,6 +183,12 @@ async function pintarYo() {
   const op = id ? [...selPersona.options].find(o => o.value === id) : null;
   b.innerHTML = op ? `<b>${op.textContent.split(' ').slice(0, 2).join(' ').replace(/</g, '&lt;')}</b><small>${ROLES[selRol.value] || ''}</small>` : '<b>¿Quién eres?</b><small>Toca para elegir</small>';
   b.title = op ? 'Cambiar de persona' : 'Elegir quién eres';
+  const l = $('sis-yo-lat'); // tarjeta de la barra lateral (computador)
+  if (l) {
+    const nombre = op ? op.textContent.split(' ').slice(0, 2).join(' ').replace(/</g, '&lt;') : '¿Quién eres?';
+    l.innerHTML = `<i class="sis-yo-ini">${op ? (op.textContent.trim()[0] || '?').toUpperCase().replace(/</g, '') : '?'}</i><span><b>${nombre}</b><small>${op ? ROLES[selRol.value] || '' : 'Toca para elegir'}</small></span>`;
+    l.title = b.title;
+  }
 }
 async function cargarPersonas(seleccionar) {
   const personas = await listarPersonas();
@@ -180,8 +206,8 @@ function leerMarca() {
 function aplicarMarca() {
   const m = leerMarca();
   document.documentElement.style.setProperty('--marca', m.color);
-  document.querySelector('.sis-marca b').textContent = m.nombre;
-  document.querySelector('.sis-logo').textContent = (m.nombre.trim()[0] || 'S').toUpperCase();
+  document.querySelectorAll('.sis-marca b, .sis-lat-marca b').forEach(b => { b.textContent = m.nombre; });
+  document.querySelectorAll('.sis-logo').forEach(l => { l.textContent = (m.nombre.trim()[0] || 'S').toUpperCase(); });
 }
 
 /** La marca guardada en la nube (admin_config) manda sobre la de este equipo: así todos ven el mismo nombre y color. */
@@ -202,17 +228,57 @@ const ctx = () => ({
   nombrePersona: (selPersona.selectedOptions[0] && selPersona.value ? selPersona.selectedOptions[0].textContent : ''),
   rol: selRol.value,
   personaId: selPersona.value || null,
+  proyectoFiltro: proyectoFiltro(),
   estado,
   avisar,
   ir: r => { if (location.hash === r) mostrar(); else location.hash = r; },
   repintar: () => { rutaActual = ''; return mostrar(); },
   usarPersona: async id => { escribir('env_persona', id); await cargarPersonas(id); },
   // v0.19: elegir quién eres fija la persona y su rol (desde la ficha); «ver como» cambia solo el rol (pruebas)
-  serPersona: async (id, rol) => { escribir('env_persona', id); if (rol && ROLES[rol]) { escribir('env_rol', rol); selRol.value = rol; } await cargarPersonas(id); pintarYo(); },
-  cambiarRol: rol => { if (!ROLES[rol]) return; escribir('env_rol', rol); selRol.value = rol; rutaActual = ''; pintarYo(); },
+  serPersona: async (id, rol) => { escribir('env_persona', id); if (rol && ROLES[rol]) { escribir('env_rol', rol); selRol.value = rol; } await cargarPersonas(id); pintarYo(); pintarNuevo(); },
+  cambiarRol: rol => { if (!ROLES[rol]) return; escribir('env_rol', rol); selRol.value = rol; rutaActual = ''; pintarYo(); pintarNuevo(); },
   recargarPersonas: () => cargarPersonas(selPersona.value),
   textosTipos,
 });
+
+// ── v0.27 · Filtro global de proyecto (barra superior): «Todos los proyectos» o uno; se recuerda en este equipo ──
+function proyectoFiltro() { return leer('env_proyecto', '') || null; }
+async function pintarSelectorProyecto() {
+  const caja = $('sis-proyecto-caja'), sel = $('sis-proyecto');
+  if (!caja || !sel) return;
+  let lista = [];
+  try { lista = (await listarProyectos({ incluirOficina: false })).filter(p => p.estado !== 'cerrado'); } catch (e) { console.warn(e); }
+  lista.sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+  let actual = proyectoFiltro();
+  if (actual && !lista.some(p => p.id === actual)) { escribir('env_proyecto', ''); actual = null; } // el proyecto ya no existe o se cerró
+  sel.innerHTML = '<option value="">Todos los proyectos</option>' + lista.map(p => `<option value="${p.id}">${String(p.nombre || 'Sin nombre').replace(/</g, '&lt;')}</option>`).join('');
+  sel.value = actual || '';
+  caja.hidden = lista.length < 2 && !actual; // con un solo proyecto no hay nada que filtrar
+  caja.classList.toggle('con-filtro', !!actual);
+  $('sis-proyecto-x').hidden = !actual;
+  document.body.classList.toggle('con-filtro-proyecto', !!actual);
+}
+function elegirProyecto(id) {
+  escribir('env_proyecto', id || '');
+  pintarSelectorProyecto();
+  pintarNuevo();
+  rutaActual = ''; mostrar();
+}
+function pintarNuevo() {
+  const m = $('sis-nuevo-menu'), op = opcionesNuevo(selRol.value, proyectoFiltro());
+  $('sis-nuevo-btn').closest('.sis-nuevo-caja').hidden = !op.length;
+  m.innerHTML = htmlNuevo(op);
+}
+function cerrarNuevo() { const m = $('sis-nuevo-menu'); if (m) m.hidden = true; $('sis-nuevo-btn').setAttribute('aria-expanded', 'false'); }
+
+// ── Barra lateral plegable (computador) ──
+function aplicarPlegado() {
+  const min = leer('env_lateral', '') === 'min';
+  document.body.dataset.lateral = min ? 'min' : 'abierto';
+  const b = $('sis-plegar');
+  b.setAttribute('aria-pressed', String(min)); b.setAttribute('aria-label', min ? 'Abrir el menú' : 'Plegar el menú'); b.title = b.getAttribute('aria-label');
+  b.querySelector('span').textContent = min ? 'Abrir' : 'Plegar';
+}
 
 // ── Rutas: #/inicio, #/proyectos, #/proyecto/<id>, #/encargo/<id|nuevo>, #/equipos[/<equipoId>], #/personal…, #/gastos, #/configuracion ──
 function leerRuta() {
@@ -227,7 +293,13 @@ async function pintarAvisos() {
   const b = $('sis-avisos');
   if (!b) return;
   try {
-    const { nuevos, lista, gastos } = await avisosPara(ctx());
+    const { nuevos, lista, gastos, vistos } = await avisosPara(ctx());
+    // v0.27: puntito con la cantidad de pendientes en el menú (lo mismo que cuenta la campana, repartido por sección).
+    insignias = { gastos: gastos.filter(a => !vistos.has(a.id)).length, equipos: lista.filter(a => !vistos.has(a.id)).length };
+    menu.querySelectorAll('.sis-insignia').forEach(i => {
+      const n = insignias[i.closest('a').dataset.ruta] || 0;
+      i.hidden = !n; i.dataset.n = n; i.textContent = n > 9 ? '9+' : n;
+    });
     b.hidden = !lista.length && !gastos.length && selRol.value !== 'rrhh';
     b.querySelector('b').textContent = nuevos || '';
     b.classList.toggle('con-nuevos', nuevos > 0);
@@ -248,7 +320,7 @@ async function mostrar() {
   if (base === 'planificacion' && arg === 'proyecto') { const pid = location.hash.split('/')[3]; location.replace(pid ? `#/proyecto/${pid}/planificacion` : '#/proyectos'); return; }
   const item = MENU.find(m => m.ruta === base || (m.tambien || []).includes(base)) || FUERA_DE_MENU[base];
   if (!item || !item.roles.includes(selRol.value)) { location.hash = '#/inicio'; return; }
-  if (base === 'herramientas' && !arg) { location.hash = '#/monografias'; return; }
+  if (base === 'herramientas' && !arg) { location.hash = '#/herramientas/vuelo-rapido'; return; }
   pintarMenu(base);
   pintarAvisos();
   $('sis-config').classList.toggle('activo', base === 'configuracion');
@@ -279,7 +351,7 @@ async function mostrar() {
     const partes = location.hash.replace(/^#\/?/, '').split('/');
     montado = Vuelos.montar(lugarModulo(), {
       rol: selRol.value, personaId: selPersona.value || null,
-      planId: partes[1] === 'plan' ? partes[2] : null, proyectoId: partes[1] === 'proyecto' ? partes[2] : null,
+      planId: partes[1] === 'plan' ? partes[2] : null, proyectoId: partes[1] === 'proyecto' ? partes[2] : (partes[1] ? null : proyectoFiltro()),
     });
     rutaActual = clave;
     window.scrollTo(0, 0);
@@ -289,7 +361,7 @@ async function mostrar() {
   if (base === 'seguimiento') {
     // #/seguimiento · #/seguimiento/<proyectoId>[/marcar|/config]
     const partes = location.hash.replace(/^#\/?/, '').split('/');
-    montado = Seguimiento.montar(lugarModulo(), { rol: selRol.value, personaId: selPersona.value || null, proyectoId: partes[1] || null, tab: partes[2] || null });
+    montado = Seguimiento.montar(lugarModulo(), { rol: selRol.value, personaId: selPersona.value || null, proyectoId: partes[1] || proyectoFiltro(), tab: partes[2] || null });
     rutaActual = clave;
     window.scrollTo(0, 0);
     return;
@@ -308,7 +380,7 @@ async function mostrar() {
     // #/gastos · #/gastos/proyecto/<id> · #/gastos/nuevo[/<proyectoId>] · #/gastos/gasto/<id> · #/gastos/rendicion/<id>
     const partes = location.hash.replace(/^#\/?/, '').split('/');
     montado = Gastos.montar(lugarModulo(), {
-      rol: selRol.value, personaId: selPersona.value || null, vista: partes[1] || null, id: partes[2] || null,
+      rol: selRol.value, personaId: selPersona.value || null, vista: partes[1] || null, id: partes[2] || null, proyectoFiltro: proyectoFiltro(),
       marcarVisto: id => { if (marcarAvisoVisto(ctx(), id)) pintarAvisos(); },
     });
     rutaActual = clave;
@@ -390,7 +462,11 @@ contenedor.addEventListener('click', async ev => {
   if (contenedor.dataset.vista !== 'sistema') return;
   const b = ev.target.closest('button[data-accion]');
   if (!b) return;
-  try { if (await manejarClic(b, ctx())) { rutaActual = ''; await mostrar(); } }
+  try {
+    const ay = await manejarAyuda(b, ctx()); // v0.27: puesta en marcha, ayuda y respaldo
+    if (ay !== null) { if (ay) { rutaActual = ''; await mostrar(); } return; }
+    if (await manejarClic(b, ctx())) { rutaActual = ''; await mostrar(); }
+  }
   catch (e) { console.error(e); avisar(e.message); }
 });
 contenedor.addEventListener('change', async ev => {
@@ -400,11 +476,20 @@ contenedor.addEventListener('change', async ev => {
 });
 
 async function arrancar() {
+  vigilarErrores();
+  if (PRACTICA) { // v0.27 · modo práctica: base aparte, sin nube, con datos inventados
+    document.body.classList.add('modo-practica');
+    $('sis-nube').hidden = true;
+    const b = document.createElement('div');
+    b.className = 'sis-practica'; b.setAttribute('role', 'status');
+    b.innerHTML = `<b>Modo práctica</b><span>Datos inventados. Nada de lo que hagas aquí se guarda en la nube ni toca tus datos reales.</span><a href="${location.pathname}#/inicio">Salir</a>`;
+    document.body.prepend(b);
+    try { GastosDatos.iniciarDatos({ personaId: null }); await sembrarPractica({ guardarPersona, guardarProyecto, listarPersonas, Gastos: GastosDatos, hoyISO }); } catch (e) { console.warn('No se pudo preparar el modo práctica', e); }
+  }
   aplicarModo();
   aplicarMarca();
-  $('sis-version').textContent = `v${VERSION_SISTEMA}`;
-  $('sis-version').title = `Sistema v${VERSION_SISTEMA} = ${MODULOS_INCLUIDOS}`;
-  document.title = `${leerMarca().nombre} · Sistema v${VERSION_SISTEMA}`;
+  document.querySelectorAll('.sis-version').forEach(v => { v.textContent = `v${VERSION_SISTEMA}`; v.title = `Sistema v${VERSION_SISTEMA} = ${MODULOS_INCLUIDOS}`; });
+  document.title = `${PRACTICA ? 'PRÁCTICA · ' : ''}${leerMarca().nombre} · Sistema v${VERSION_SISTEMA}`;
   selRol.innerHTML = Object.entries(ROLES).map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
   selRol.value = ROLES[leer('env_rol', 'terreno')] ? leer('env_rol', 'terreno') : 'terreno';
   await cargarPersonas(leer('env_persona', ''));
@@ -415,9 +500,19 @@ async function arrancar() {
   Gastos.iniciar({ personaId: selPersona.value || null });
   Administracion.iniciar({ personaId: selPersona.value || null });
   Planificacion.iniciar({ personaId: selPersona.value || null });
+  aplicarPlegado();
+  await pintarSelectorProyecto();
+  pintarNuevo();
+  $('sis-plegar').addEventListener('click', () => { escribir('env_lateral', leer('env_lateral', '') === 'min' ? '' : 'min'); aplicarPlegado(); });
+  $('sis-proyecto').addEventListener('change', ev => elegirProyecto(ev.target.value));
+  $('sis-proyecto-x').addEventListener('click', () => elegirProyecto(''));
+  $('sis-nuevo-btn').addEventListener('click', ev => { ev.stopPropagation(); const m = $('sis-nuevo-menu'); m.hidden = !m.hidden; $('sis-nuevo-btn').setAttribute('aria-expanded', String(!m.hidden)); });
+  $('sis-nuevo-menu').addEventListener('click', cerrarNuevo);
+  document.addEventListener('click', ev => { if (!ev.target.closest('.sis-nuevo-caja')) cerrarNuevo(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrarNuevo(); });
   buscador = iniciarBuscador({ panel: $('sis-busqueda'), boton: $('sis-buscar-btn'), rol: () => selRol.value, seccion: () => seccionActual });
 
-  selRol.addEventListener('change', () => { escribir('env_rol', selRol.value); rutaActual = ''; pintarYo(); mostrar(); });
+  selRol.addEventListener('change', () => { escribir('env_rol', selRol.value); rutaActual = ''; pintarYo(); pintarNuevo(); mostrar(); });
   selPersona.addEventListener('change', () => { escribir('env_persona', selPersona.value); rutaActual = ''; mostrar(); });
   addEventListener('hashchange', mostrar);
   document.addEventListener('click', ev => { if (!ev.target.closest('#sis-menu')) menu.classList.remove('abierto'); });
@@ -431,7 +526,7 @@ async function arrancar() {
   await mostrar();
   traerMarca();
 
-  iniciarPanelNube({
+  if (!PRACTICA) iniciarPanelNube({
     pastilla: $('sis-nube'),
     alLlegarDatos: async () => {
       await cargarPersonas(selPersona.value || leer('env_persona', ''));

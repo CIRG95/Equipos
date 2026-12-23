@@ -685,3 +685,110 @@ body[data-modo="pc"] .pf-cuerpo > .sis-dos:has(> aside:empty){grid-template-colu
 .lp-exportar{margin-top:12px; padding-top:12px; border-top:1px solid var(--borde-suave);}
 .lp-exportar .sis-acciones{margin:0;}
 .lp-exportar p{margin:6px 0 0;}
+
+/* ================= Sistema v0.27 · Plataforma de trabajo ================= */
+/* Teléfono: la barra de secciones sigue abajo (la barra lateral «desaparece» con display:contents); arriba, marca, acciones y el filtro de proyecto. */
+.sis-lateral{display:contents;}
+.sis-lat-marca, .sis-lat-pie{display:none;}
+.sis-header{grid-template-areas:"marca acciones" "quien quien" "proy proy";}
+.sis-proyecto-caja{grid-area:proy; display:flex; gap:6px; align-items:center; min-width:0;}
+.sis-proyecto-caja select.pill{max-width:none; min-height:36px;}
+.sis-proyecto-caja.con-filtro select.pill{background-color:var(--marca-suave); border-color:var(--marca); color:var(--enlace);}
+.sis-proyecto-x{flex:none; width:36px; height:36px; border-radius:50%; border:1px solid var(--marca); background:var(--surface); color:var(--enlace); font-size:20px; line-height:1; cursor:pointer;}
+.sis-menu-grupo{display:none;}
+.sis-menu-item{position:relative;}
+.sis-insignia{position:absolute; top:0; left:calc(50% + 6px); min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:#B42318; color:#fff; font-size:10.5px; font-style:normal; font-weight:700; line-height:17px; text-align:center;}
+.sis-menu.abierto .sis-menu-extra .sis-insignia{position:static; margin-left:auto;}
+.sis-nuevo-caja{position:relative; flex:none;}
+.sis-nuevo-btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:36px; height:36px; padding:0 9px; border:0; border-radius:8px; background:var(--marca); color:#fff; font:inherit; font-size:14px; font-weight:600; cursor:pointer;}
+.sis-nuevo-btn svg{width:18px; height:18px;}
+.sis-nuevo-btn span{display:none;}
+.sis-nuevo-menu{position:absolute; right:0; top:calc(100% + 8px); width:min(300px, 86vw); z-index:70; background:var(--surface); border:1px solid var(--borde); border-radius:12px; box-shadow:0 10px 30px rgba(28,31,35,.16); padding:6px;}
+.sis-nuevo-op{display:flex; gap:12px; align-items:center; padding:9px 10px; border-radius:8px; text-decoration:none; color:var(--ink); min-height:48px;}
+.sis-nuevo-op:hover{background:var(--marca-suave);}
+.sis-nuevo-op svg{width:20px; height:20px; flex:none; color:var(--marca);}
+.sis-nuevo-op b{display:block; font-size:14px; font-weight:600;}
+.sis-nuevo-op small{display:block; font-size:12px; color:var(--muted);}
+.sis-buscar .sis-buscar-txt, .sis-buscar kbd{display:none;}
+.sis-buscar-txt{font-size:13px;}
+.sis-buscar kbd{font:inherit; font-size:11px; padding:1px 6px; border:1px solid var(--line); border-radius:5px; color:var(--muted); margin-left:auto;}
+
+/* Computador: barra lateral fija a la izquierda, agrupada y plegable; arriba queda solo el filtro de proyecto, la búsqueda y las acciones. */
+body[data-modo="pc"]{--lat-w:236px; padding-left:var(--lat-w);}
+body[data-modo="pc"][data-lateral="min"]{--lat-w:68px;}
+body[data-modo="pc"] .sis-lateral{display:flex; flex-direction:column; position:fixed; z-index:42; left:0; top:0; bottom:0; width:var(--lat-w); background:var(--surface); border-right:1px solid var(--borde); padding:14px 10px 12px; gap:8px; overflow:hidden;}
+body[data-modo="pc"] .sis-lat-marca{display:flex; align-items:center; gap:10px; padding:2px 6px 8px; min-width:0;}
+body[data-modo="pc"] .sis-lat-marca-txt{min-width:0;}
+body[data-modo="pc"] .sis-lat-marca-txt b{display:block; font-size:15px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+body[data-modo="pc"] .sis-lat-marca-txt span{display:block; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+body[data-modo="pc"] .sis-lat-marca-txt span span{display:inline;}
+body[data-modo="pc"] .sis-lateral .sis-menu{position:static; flex:1 1 auto; display:flex; flex-direction:column; gap:2px; overflow-y:auto; overflow-x:hidden; padding:0; margin:0; border:0; background:none; min-height:0;}
+body[data-modo="pc"] .sis-lateral .sis-menu .sis-menu-item, body[data-modo="pc"] .sis-lateral .sis-menu .sis-menu-grupo{order:var(--o, 0);}
+body[data-modo="pc"] .sis-lateral .sis-menu-extra{display:contents;}
+body[data-modo="pc"] .sis-lateral .sis-menu-mas{display:none;}
+body[data-modo="pc"] .sis-lateral .sis-menu-grupo{display:block; padding:16px 10px 4px; font-size:11px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); white-space:nowrap;}
+body[data-modo="pc"] .sis-lateral .sis-menu-item{flex:none; flex-direction:row; justify-content:flex-start; gap:11px; min-height:40px; padding:0 10px; border:0; border-radius:8px; font-size:14px; text-align:left; color:var(--ink);}
+body[data-modo="pc"] .sis-lateral .sis-menu-item svg{display:block; width:19px; height:19px; color:var(--muted);}
+body[data-modo="pc"] .sis-lateral .sis-menu-item span{max-width:none;}
+body[data-modo="pc"] .sis-lateral .sis-menu-item:hover{background:var(--fondo-2, #F4F6F5);}
+body[data-modo="pc"] .sis-lateral .sis-menu-item.activo{background:var(--marca-suave); color:var(--enlace); font-weight:600; border:0;}
+body[data-modo="pc"] .sis-lateral .sis-menu-item.activo svg{color:var(--marca);}
+body[data-modo="pc"] .sis-lateral .sis-insignia{position:static; margin-left:auto; flex:none;}
+body[data-modo="pc"] .sis-lat-pie{display:flex; flex-direction:column; gap:8px; padding-top:10px; border-top:1px solid var(--borde);}
+body[data-modo="pc"] .sis-yo-lat{display:flex; align-items:center; gap:10px; padding:7px 8px; border-radius:10px; text-decoration:none; color:var(--ink); min-width:0;}
+body[data-modo="pc"] .sis-yo-lat:hover{background:var(--fondo-2, #F4F6F5);}
+.sis-yo-ini{flex:none; width:32px; height:32px; border-radius:50%; background:var(--marca-suave); color:var(--enlace); display:inline-flex; align-items:center; justify-content:center; font-style:normal; font-weight:700; font-size:14px;}
+.sis-yo-lat > span{min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+.sis-yo-lat b{font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.sis-yo-lat small{font-size:11.5px; color:var(--muted);}
+.sis-plegar{display:flex; align-items:center; gap:10px; min-height:36px; padding:0 10px; border:0; border-radius:8px; background:none; color:var(--muted); font:inherit; font-size:13px; cursor:pointer;}
+.sis-plegar:hover{background:var(--fondo-2, #F4F6F5); color:var(--ink);}
+.sis-plegar svg{width:18px; height:18px; flex:none; transition:transform .15s;}
+body[data-lateral="min"] .sis-plegar svg{transform:rotate(180deg);}
+/* plegada: solo íconos */
+body[data-modo="pc"][data-lateral="min"] .sis-lat-marca-txt, body[data-modo="pc"][data-lateral="min"] .sis-lateral .sis-menu-item span, body[data-modo="pc"][data-lateral="min"] .sis-yo-lat > span, body[data-modo="pc"][data-lateral="min"] .sis-plegar span{display:none;}
+body[data-modo="pc"][data-lateral="min"] .sis-lateral .sis-menu-grupo{height:1px; padding:0; margin:10px 8px 6px; background:var(--borde); font-size:0; overflow:hidden;}
+body[data-modo="pc"][data-lateral="min"] .sis-lateral .sis-menu-item, body[data-modo="pc"][data-lateral="min"] .sis-plegar, body[data-modo="pc"][data-lateral="min"] .sis-yo-lat{justify-content:center; padding-left:0; padding-right:0;}
+body[data-modo="pc"][data-lateral="min"] .sis-lateral .sis-menu-item{position:relative;}
+body[data-modo="pc"][data-lateral="min"] .sis-lateral .sis-insignia{position:absolute; top:3px; right:5px; margin:0;}
+body[data-modo="pc"][data-lateral="min"] .sis-lat-marca{justify-content:center; padding-left:0; padding-right:0;}
+/* barra superior del computador */
+body[data-modo="pc"] .sis-header{padding:10px 28px; grid-template-columns:minmax(200px, 280px) minmax(0, 1fr); grid-template-areas:"proy acciones"; gap:10px 20px; min-height:58px;}
+body[data-modo="pc"] .sis-header > .sis-marca, body[data-modo="pc"] .sis-header > .sis-quien{display:none;}
+body[data-modo="pc"] .sis-proyecto-caja[hidden] + .sis-acciones-cab{grid-column:1 / -1;}
+body[data-modo="pc"] .sis-acciones-cab{justify-content:flex-end; gap:10px;}
+body[data-modo="pc"] .sis-buscar{order:1; flex:1 1 auto; width:auto; max-width:460px; margin-right:auto; justify-content:flex-start; gap:8px; padding:0 12px; height:38px; color:var(--muted);}
+body[data-modo="pc"] .sis-buscar .sis-buscar-txt, body[data-modo="pc"] .sis-buscar kbd{display:inline;}
+body[data-modo="pc"] .sis-nuevo-caja{order:2;}
+body[data-modo="pc"] .sis-nuevo-btn{height:38px; padding:0 14px;}
+body[data-modo="pc"] .sis-nuevo-btn span{display:inline;}
+body[data-modo="pc"] .sis-acciones-cab > :not(.sis-buscar):not(.sis-nuevo-caja){order:3;}
+body[data-modo="pc"] .sis-proyecto-caja select.pill{min-height:38px;}
+body[data-modo="pc"] .sis-busqueda{top:var(--alto-cabecera, 58px);}
+body[data-modo="pc"].con-busqueda .sis-header{padding-right:28px;}
+/* aviso de filtro de proyecto activo, sobre el contenido */
+body.con-filtro-proyecto .sis-header{box-shadow:inset 0 -3px 0 var(--marca);}
+@media (max-width:480px){
+  .sis-header > .sis-marca div > span{display:none;}
+  .sis-header > .sis-marca b{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:34vw;}
+}
+
+/* v0.27 · Modo práctica y puesta en marcha */
+.sis-practica{position:sticky; top:0; z-index:80; display:flex; gap:10px 14px; flex-wrap:wrap; align-items:center; justify-content:center; padding:6px 14px; background:#B45309; color:#fff; font-size:13px; text-align:center;}
+.sis-practica span{opacity:.95;} .sis-practica a{color:#fff; font-weight:700; text-decoration:underline;}
+body[data-modo="pc"].modo-practica .sis-lateral{top:34px;}
+.pem-barra{height:8px; border-radius:4px; background:var(--borde); overflow:hidden; margin:10px 0 6px;}
+.pem-barra i{display:block; height:100%; background:var(--marca);}
+.pem-lista{list-style:none; margin:8px 0; padding:0; display:flex; flex-direction:column;}
+.pem-lista li{display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--borde-suave); min-height:48px;}
+.pem-lista li > span:nth-child(2){flex:1; min-width:0;}
+.pem-lista li.hecho > span:nth-child(2){color:var(--muted); text-decoration:line-through;}
+.pem-marca{flex:none; width:22px; height:22px; border-radius:50%; border:2px solid var(--line); display:inline-flex; align-items:center; justify-content:center; font-size:13px; color:#fff;}
+.pem-lista li.hecho .pem-marca{background:var(--ok); border-color:var(--ok);}
+.pem-respaldo{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin:0 0 12px;}
+.cfg-ayuda{display:grid; gap:20px; grid-template-columns:1fr;}
+body[data-modo="pc"] .cfg-ayuda{grid-template-columns:repeat(3, minmax(0,1fr));}
+.cfg-nov{border-top:1px solid var(--borde-suave); padding:8px 0;} .cfg-nov summary{cursor:pointer; min-height:32px;} .cfg-nov ul{margin:6px 0 4px 18px; padding:0;}
+body.modo-practica .sis-header{top:34px;}
+body[data-modo="pc"].modo-practica .sis-busqueda{margin-top:34px;}
+@media (max-width:640px){ .gs-tabla{display:block; overflow-x:auto; -webkit-overflow-scrolling:touch;} .sis-practica span{display:none;} }

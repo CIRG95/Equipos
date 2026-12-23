@@ -108,3 +108,23 @@ body[data-modo="telefono"] .gs-kpi b{font-size:18px;}
 .mod-gastos .gs-pap-txt{flex:1 1 260px; min-width:0; display:flex; flex-direction:column; gap:2px;}
 .mod-gastos .gs-pap-txt small{color:var(--sis-tenue, #6b7280);}
 .mod-gastos .gs-pap-acc{display:flex; gap:6px; flex-wrap:wrap;}
+
+/* ---------- v0.27 · Gastos 0.2: eliminar en la lista, resumen del mes ---------- */
+.gs-con-x{gap:8px;}
+.gs-fila-enlace{display:flex; align-items:center; gap:10px; flex:1 1 auto; min-width:0; text-decoration:none; color:inherit; min-height:44px;}
+.gs-fila-enlace:hover .sis-fila-txt b{text-decoration:underline;}
+.gs-x{flex:none; min-height:36px;}
+.gs-mes-nav{display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px; }
+.gs-mes-nav .sis-btn.chico{min-height:44px; min-width:44px;}
+.gs-export{margin:0 0 12px;}
+.gs-resumen-det{cursor:pointer; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; min-height:36px;}
+.gs-tabla tfoot td{border-top:2px solid var(--borde); padding-top:10px; background:var(--marca-suave);}
+.gs-tabla td.num, .gs-tabla th.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.gs-mes-enlace .sis-cab{margin-bottom:2px;}
+body[data-modo="telefono"] .gs-con-x .gs-x{padding:6px 10px;}
+/* v0.27 · el navegador de mes cabe en una línea */
+.gs-mes-nav{flex-wrap:nowrap;}
+.gs-mes-nav .gs-proy{min-width:0; width:auto; flex:0 1 190px;}
+.gs-mes-nav .gs-proy select{width:100%;}
+.gs-mes-nav .gs-proy:last-child{flex-basis:220px;}
+@media (max-width:640px){ .gs-mes-nav{flex-wrap:wrap;} .gs-mes-nav .gs-proy{flex:1 1 140px;} }

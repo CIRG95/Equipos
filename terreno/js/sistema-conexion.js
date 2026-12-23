@@ -50,9 +50,12 @@ var SistemaConexion = (() => {
     proyectosGastos: () => proyectosGastos,
     publicarJornada: () => publicarJornada2,
     publicarMonografia: () => publicarMonografia2,
+    quitarAbono: () => quitarAbono,
+    registrarAbono: () => registrarAbono,
     registrarAvance: () => registrarAvance2,
     registrarCharla: () => registrarCharla,
     reportar: () => reportar,
+    restaurarAbono: () => restaurarAbono,
     restaurarGasto: () => restaurarGasto2,
     sincronizar: () => sincronizar2,
     subirFoto: () => subirFoto,
@@ -136,8 +139,32 @@ var SistemaConexion = (() => {
     return n;
   }
 
+  // compartido/practica.js
+  var PRACTICA = typeof location !== "undefined" && /[?&]practica(=|&|$)/.test(location.search || "");
+  var NOMBRE_BD_PRACTICA = "sistema_practica";
+  if (PRACTICA) {
+    try {
+      const P2 = "practica:";
+      for (const S of [Storage.prototype]) {
+        const get = S.getItem, set = S.setItem, del = S.removeItem;
+        S.getItem = function(k) {
+          return get.call(this, P2 + k);
+        };
+        S.setItem = function(k, v) {
+          return set.call(this, P2 + k, v);
+        };
+        S.removeItem = function(k) {
+          return del.call(this, P2 + k);
+        };
+      }
+      localStorage.setItem("sistema_bd_migrada", "practica");
+    } catch (e) {
+      console.warn("Modo práctica: no se pudo aislar el almacenamiento", e);
+    }
+  }
+
   // compartido/almacen.js
-  var NOMBRE_BD = "sistema_trabajo";
+  var NOMBRE_BD = PRACTICA ? NOMBRE_BD_PRACTICA : "sistema_trabajo";
   var CLAVE_MIGRADA = "sistema_bd_migrada";
   var registrados = /* @__PURE__ */ new Map();
   var promesaBD = null;
@@ -1624,7 +1651,7 @@ Content-Type: ${mime}\r
   }
   function libroCuenta({ rendiciones, gastos, eventos, personaId, proyectoId }) {
     const rs = rendiciones.filter((r) => vivo4(r) && r.personaId === personaId && r.proyectoId === proyectoId).sort((a, b) => (a.numero || 0) - (b.numero || 0));
-    const gs = gastos.filter((g) => vivo4(g) && g.personaId === personaId && g.proyectoId === proyectoId);
+    const gs = gastos.filter((g) => vivo4(g) && !g.personal && g.personaId === personaId && g.proyectoId === proyectoId);
     const deps = eventos.filter((e) => vivo4(e) && e.tipo === "deposito" && e.personaId === personaId && e.proyectoId === proyectoId).sort(cronologico);
     const info = rs.map((r) => {
       const ev = eventosDe(eventos, r.id);
@@ -1660,7 +1687,40 @@ Content-Type: ${mime}\r
     const borrador = { anterior: arrastre, depositos: depB, listaDepositos: delBorrador, fondo: arrastre + depB, gastado: gastadoB, saldo: arrastre + depB - gastadoB, gastos: gastosBorrador };
     return { filas, borrador, totalDepositos: suma(deps), totalGastado: suma(gs) };
   }
+  function porCategoria(gastos) {
+    const t = Object.fromEntries(CATEGORIAS2.map((c) => [c, 0]));
+    for (const g of gastos) t[g.categoria] = (t[g.categoria] || 0) + (Number(g.monto) || 0);
+    return CATEGORIAS2.map((c) => [c, t[c]]).filter(([, v]) => v);
+  }
   var ordenGastos = (a, b) => (a.fecha || "").localeCompare(b.fecha || "") || (a.creadoEn || "").localeCompare(b.creadoEn || "");
+  var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  var mesDe = (fecha) => String(fecha || "").slice(0, 7);
+  function nombreMes2(mes) {
+    const [a, m] = String(mes || "").split("-").map(Number);
+    if (!a || !m || m < 1 || m > 12) return "";
+    return `${MESES[m - 1][0].toUpperCase()}${MESES[m - 1].slice(1)} ${a}`;
+  }
+  function resumenMes({ mes, gastos, eventos, personaId = null, proyectoId = null }) {
+    const filtro = (x) => vivo4(x) && (!personaId || x.personaId === personaId) && (!proyectoId || x.proyectoId === proyectoId);
+    const gs = gastos.filter(filtro);
+    const abonosTodos = eventos.filter((e) => filtro(e) && e.tipo === "deposito");
+    const cobrables = gs.filter((g) => !g.personal);
+    const ids = /* @__PURE__ */ new Set([
+      ...cobrables.filter((g) => mesDe(g.fecha) === mes).map((g) => g.proyectoId),
+      ...abonosTodos.filter((e) => mesDe(e.fecha) === mes).map((e) => e.proyectoId)
+    ]);
+    const proyectos = [...ids].filter(Boolean).map((pid) => {
+      const g = cobrables.filter((x) => x.proyectoId === pid && mesDe(x.fecha) === mes).sort(ordenGastos);
+      const a = abonosTodos.filter((x) => x.proyectoId === pid && mesDe(x.fecha) === mes).sort((x, y) => (x.fecha || "").localeCompare(y.fecha || ""));
+      const gastado = suma(g), abonado = suma(a);
+      const anterior = suma(cobrables.filter((x) => x.proyectoId === pid && mesDe(x.fecha) < mes)) - suma(abonosTodos.filter((x) => x.proyectoId === pid && mesDe(x.fecha) < mes));
+      return { proyectoId: pid, gastos: g, abonos: a, gastado, abonado, porCobrar: gastado - abonado, anterior, acumulado: anterior + gastado - abonado, porCategoria: porCategoria(g) };
+    }).sort((x, y) => y.gastado - x.gastado || String(x.proyectoId).localeCompare(String(y.proyectoId)));
+    const personales = gs.filter((g) => g.personal && mesDe(g.fecha) === mes).sort(ordenGastos);
+    const abonos = abonosTodos.filter((e) => mesDe(e.fecha) === mes).sort((x, y) => (x.fecha || "").localeCompare(y.fecha || ""));
+    const t = (k) => proyectos.reduce((n, p) => n + p[k], 0);
+    return { mes, proyectos, personales, abonos, totales: { gastado: t("gastado"), abonado: t("abonado"), porCobrar: t("porCobrar"), anterior: t("anterior"), acumulado: t("acumulado"), personal: suma(personales), nGastos: proyectos.reduce((n, p) => n + p.gastos.length, 0) } };
+  }
 
   // modulos/gastos/datos.js
   var SCHEMA_VERSION4 = 1;
@@ -1703,6 +1763,18 @@ Content-Type: ${mime}\r
   }
   async function restaurarGasto(id) {
     return restaurar(ALM5.gastos, id, { personaId: persona3 });
+  }
+  var evento = (datos, orden = 0) => ({ almacen: ALM5.eventos, registro: sello4({ fecha: hoyISO(), por: persona3, orden, ...datos }) });
+  async function registrarDeposito({ personaId, proyectoId, monto, fecha = hoyISO(), rendicionId = null, nota = "", origen = "rrhh" }) {
+    if (!personaId || !proyectoId) throw new Error("Elige la persona y el proyecto del abono.");
+    if (!(monto > 0)) throw new Error("Falta el monto del abono.");
+    await guardarVarios([evento({ tipo: "deposito", personaId, proyectoId, rendicionId, monto: Math.round(monto), fecha, nota, origen })]);
+  }
+  async function quitarDeposito(id) {
+    return enviarAPapelera(ALM5.eventos, id, { personaId: persona3 });
+  }
+  async function restaurarDeposito(id) {
+    return restaurar(ALM5.eventos, id, { personaId: persona3 });
   }
 
   // modulos/vuelos/datos.js
@@ -2404,7 +2476,7 @@ Content-Type: ${mime}\r
   }
 
   // app/conexion-terreno.js
-  var VERSION = "1.8 (Sistema v0.21.1)";
+  var VERSION = "1.9 (Sistema v0.27)";
   var CLAVE_PERSONA = "sistema_conexion_persona";
   var CLAVE_CARPETA = "sistema_conexion_carpeta";
   var CLAVE_CODIGO = "sistema_conexion_codigo";
@@ -2647,6 +2719,7 @@ Content-Type: ${mime}\r
     proyectoId: g.proyectoId,
     rendicionId: g.rendicionId || null,
     archivoId: g.archivoId || null,
+    personal: !!g.personal,
     sinBoleta: !!g.sinBoleta,
     motivoSinBoleta: g.motivoSinBoleta || "",
     creadoEn: g.creadoEn
@@ -2686,12 +2759,25 @@ Content-Type: ${mime}\r
       });
     }
     const devueltas = rendiciones.filter((r) => r.estado === "devuelta" && r.proyectoId === proyectoId).map((r) => ({ ...r, gastos: d.gastos.filter((g) => g.rendicionId === r.id).sort(ordenGastos).map(resumenGasto) }));
+    const personales = d.gastos.filter((g) => g.personal && g.personaId === p.id && g.proyectoId === proyectoId).sort(ordenGastos).reverse().map(resumenGasto);
+    const hoy = /* @__PURE__ */ new Date();
+    const mes = mesDe(`${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-01`);
+    const rm = resumenMes({ mes, gastos: d.gastos, eventos: d.eventos, personaId: p.id });
+    const resumen2 = {
+      mes,
+      texto: nombreMes2(mes),
+      totales: rm.totales,
+      proyectos: await Promise.all(rm.proyectos.map(async (x) => ({ proyectoId: x.proyectoId, nombre: await nom(x.proyectoId), gastado: x.gastado, abonado: x.abonado, porCobrar: x.porCobrar }))),
+      abonos: await Promise.all(rm.abonos.map(async (a) => ({ id: a.id, fecha: a.fecha, monto: a.monto, nota: a.nota || "", proyectoId: a.proyectoId, proyecto: await nom(a.proyectoId), quitable: !a.rendicionId })))
+    };
     return {
       proyectoId,
       numeroSiguiente: numeroSiguiente(d.rendiciones, p.id),
       borrador: { gastos: [...b.gastos].sort(ordenGastos).reverse().map(resumenGasto), fondo: b.fondo, gastado: b.gastado, saldo: b.saldo, anterior: b.anterior, depositos: b.depositos },
       devueltas,
-      rendiciones
+      rendiciones,
+      personales,
+      resumen: resumen2
     };
   }
   async function gastosDevueltos() {
@@ -2718,6 +2804,7 @@ Content-Type: ${mime}\r
       proyectoId: previo && previo.rendicionId ? previo.proyectoId : datos.proyectoId || "",
       comercio: String(datos.comercio || "").trim(),
       nota: String(datos.nota || "").trim(),
+      personal: !!datos.personal,
       sinBoleta: false,
       motivoSinBoleta: "",
       tieneBoletaNueva: !!archivo
@@ -2747,6 +2834,23 @@ Content-Type: ${mime}\r
   async function restaurarGasto2(id) {
     yo();
     return restaurarGasto(id);
+  }
+  async function registrarAbono({ proyectoId, monto, fecha, nota = "" }) {
+    const p = yo();
+    fijarPersona3(p.id);
+    const hoy = /* @__PURE__ */ new Date();
+    const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+    await registrarDeposito({ personaId: p.id, proyectoId, monto: Math.round(Number(monto) || 0), fecha: fecha || iso, nota: String(nota || "").trim(), origen: "persona" });
+  }
+  async function quitarAbono(id) {
+    const p = yo();
+    fijarPersona3(p.id);
+    return quitarDeposito(id);
+  }
+  async function restaurarAbono(id) {
+    const p = yo();
+    fijarPersona3(p.id);
+    return restaurarDeposito(id);
   }
   async function boleta(archivoId) {
     if (!archivoId) return null;

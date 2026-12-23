@@ -1,6 +1,7 @@
 // app/vistas-inicio.js — pantalla Inicio del Sistema (v0.14.1: separada de vistas.js).
 
 
+import { tarjetaPuestaEnMarcha, recordatorioRespaldo } from './puesta-en-marcha.js';
 import { escapar as esc, fechaLegible, hoyISO, diasEntre } from '../compartido/util.js';
 import { listarProyectos, listarPersonas, OFICINA_ID } from '../compartido/catalogos.js';
 import * as Equipos from '../modulos/equipos/equipos.js';
@@ -76,6 +77,7 @@ export async function inicio(ctx) {
       <div class="sis-acciones"><a class="sis-btn primario" href="#/quien">Elegir quién soy</a></div></section>`;
   }
 
+  bienvenida += (personas.length ? recordatorioRespaldo(ctx) : '') + await tarjetaPuestaEnMarcha(ctx, { personas, proyectos }); // v0.27
   const activos = proyectos.filter(p => p.id !== OFICINA_ID && p.estado !== 'cerrado');
   const saludo = `<div class="sis-saludo">
       <h1>${yo ? `Hola, ${esc(yo.nombre.split(' ')[0])}` : 'Inicio'}</h1>

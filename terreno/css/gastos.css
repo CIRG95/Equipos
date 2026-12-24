@@ -118,3 +118,20 @@ body[data-modo="pc"] .gt-kpis{grid-template-columns:repeat(3,1fr);}
 body[data-modo="pc"] .gt-kpi:last-child{grid-column:auto;}
 body[data-modo="pc"] .gt-nuevo{width:auto; padding-left:28px; padding-right:28px;}
 @media (max-width:360px){ .gt-par{grid-template-columns:1fr;} .gt-foto-botones{grid-template-columns:1fr;} }
+
+/* ---------- v0.27 · Eliminar a la vista, personales y resumen del mes ---------- */
+.gt-fila-caja{display:flex; align-items:center; gap:6px; border-bottom:1px solid #E3E9E6;}
+.gt-fila-caja:last-child{border-bottom:0;}
+.gt-fila-caja .gt-fila{border-bottom:0; flex:1 1 auto; min-width:0; width:auto;}
+.gt-x{flex:none; min-height:44px; padding:6px 10px; border:1px solid #E4B4AE; background:#fff; color:#8F1D17; border-radius:9px; font:inherit; font-size:13px; font-weight:600; cursor:pointer;}
+.gt-x:active{background:#FBEAEA;}
+.gt-check{display:flex; gap:8px; align-items:center; margin:10px 0 4px; min-height:44px; font-size:14px;}
+.gt-check input{width:22px; height:22px; flex:none;}
+.gt-mes-tabla{display:flex; flex-direction:column; margin-top:8px; font-size:13px;}
+.gt-mes-fila{display:grid; grid-template-columns:minmax(0,1.4fr) repeat(3, minmax(0,1fr)); gap:6px; padding:8px 0; border-bottom:1px solid #E3E9E6; align-items:baseline;}
+.gt-mes-fila > span:first-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.gt-mes-cab{color:var(--muted); font-size:11px; font-weight:600;}
+.gt-mes-num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.gt-mes-tot{border-bottom:0; border-top:2px solid #DCE4E0;}
+.gt-abono{margin-top:10px;} .gt-abono .btn{margin-top:10px; width:100%;}
+.gt-aviso{background:#FBEAEA; color:#8F1D17; border-radius:8px; padding:8px 10px; font-size:13px;}

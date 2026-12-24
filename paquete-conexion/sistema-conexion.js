@@ -41,18 +41,23 @@ var SistemaConexion = (() => {
     gastosDevueltos: () => gastosDevueltos,
     guardarGasto: () => guardarGasto2,
     iniciar: () => iniciar4,
+    leerBoleta: () => leerBoleta,
     marcarTramoVolado: () => marcarTramoVolado2,
     miModo: () => miModo,
     misEquiposEnTerreno: () => misEquiposEnTerreno,
     misGastos: () => misGastos,
     misProyectos: () => misProyectos,
     persona: () => persona6,
+    pintarLectura: () => pintarLectura,
     proyectosGastos: () => proyectosGastos,
     publicarJornada: () => publicarJornada2,
     publicarMonografia: () => publicarMonografia2,
+    quitarAbono: () => quitarAbono,
+    registrarAbono: () => registrarAbono,
     registrarAvance: () => registrarAvance2,
     registrarCharla: () => registrarCharla,
     reportar: () => reportar,
+    restaurarAbono: () => restaurarAbono,
     restaurarGasto: () => restaurarGasto2,
     sincronizar: () => sincronizar2,
     subirFoto: () => subirFoto,
@@ -136,8 +141,32 @@ var SistemaConexion = (() => {
     return n;
   }
 
+  // compartido/practica.js
+  var PRACTICA = typeof location !== "undefined" && /[?&]practica(=|&|$)/.test(location.search || "");
+  var NOMBRE_BD_PRACTICA = "sistema_practica";
+  if (PRACTICA) {
+    try {
+      const P2 = "practica:";
+      for (const S of [Storage.prototype]) {
+        const get = S.getItem, set = S.setItem, del = S.removeItem;
+        S.getItem = function(k) {
+          return get.call(this, P2 + k);
+        };
+        S.setItem = function(k, v) {
+          return set.call(this, P2 + k, v);
+        };
+        S.removeItem = function(k) {
+          return del.call(this, P2 + k);
+        };
+      }
+      localStorage.setItem("sistema_bd_migrada", "practica");
+    } catch (e) {
+      console.warn("Modo práctica: no se pudo aislar el almacenamiento", e);
+    }
+  }
+
   // compartido/almacen.js
-  var NOMBRE_BD = "sistema_trabajo";
+  var NOMBRE_BD = PRACTICA ? NOMBRE_BD_PRACTICA : "sistema_trabajo";
   var CLAVE_MIGRADA = "sistema_bd_migrada";
   var registrados = /* @__PURE__ */ new Map();
   var promesaBD = null;
@@ -1404,8 +1433,8 @@ Content-Type: ${mime}\r
       const t = estadoDe(est2, c.tramoId);
       const antes = c.tipo === "terreno" ? t.terreno : c.tipo === "prod" ? t.prod[c.col] || "falta" : c.tipo === "entrega" ? t.entrega : t.nota;
       if ((antes || "") === (c.valor || "")) continue;
-      const base = { cicloId, planId, tramoId: c.tramoId, tipo: c.tipo, col: c.col || null };
-      eventos.push({ ...base, valor: c.valor, por: (_a = c.por) != null ? _a : por, orden: orden++ });
+      const base2 = { cicloId, planId, tramoId: c.tramoId, tipo: c.tipo, col: c.col || null };
+      eventos.push({ ...base2, valor: c.valor, por: (_a = c.por) != null ? _a : por, orden: orden++ });
       inversos.push({ tramoId: c.tramoId, tipo: c.tipo, col: c.col || null, valor: antes || (c.tipo === "prod" ? "falta" : ""), por: c.tipo === "terreno" ? t.por : c.tipo === "nota" ? t.notaPor : "" });
     }
     return { eventos, inversos };
@@ -1624,7 +1653,7 @@ Content-Type: ${mime}\r
   }
   function libroCuenta({ rendiciones, gastos, eventos, personaId, proyectoId }) {
     const rs = rendiciones.filter((r) => vivo4(r) && r.personaId === personaId && r.proyectoId === proyectoId).sort((a, b) => (a.numero || 0) - (b.numero || 0));
-    const gs = gastos.filter((g) => vivo4(g) && g.personaId === personaId && g.proyectoId === proyectoId);
+    const gs = gastos.filter((g) => vivo4(g) && !g.personal && g.personaId === personaId && g.proyectoId === proyectoId);
     const deps = eventos.filter((e) => vivo4(e) && e.tipo === "deposito" && e.personaId === personaId && e.proyectoId === proyectoId).sort(cronologico);
     const info = rs.map((r) => {
       const ev = eventosDe(eventos, r.id);
@@ -1660,7 +1689,40 @@ Content-Type: ${mime}\r
     const borrador = { anterior: arrastre, depositos: depB, listaDepositos: delBorrador, fondo: arrastre + depB, gastado: gastadoB, saldo: arrastre + depB - gastadoB, gastos: gastosBorrador };
     return { filas, borrador, totalDepositos: suma(deps), totalGastado: suma(gs) };
   }
+  function porCategoria(gastos) {
+    const t = Object.fromEntries(CATEGORIAS2.map((c) => [c, 0]));
+    for (const g of gastos) t[g.categoria] = (t[g.categoria] || 0) + (Number(g.monto) || 0);
+    return CATEGORIAS2.map((c) => [c, t[c]]).filter(([, v]) => v);
+  }
   var ordenGastos = (a, b) => (a.fecha || "").localeCompare(b.fecha || "") || (a.creadoEn || "").localeCompare(b.creadoEn || "");
+  var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  var mesDe = (fecha) => String(fecha || "").slice(0, 7);
+  function nombreMes2(mes) {
+    const [a, m] = String(mes || "").split("-").map(Number);
+    if (!a || !m || m < 1 || m > 12) return "";
+    return `${MESES[m - 1][0].toUpperCase()}${MESES[m - 1].slice(1)} ${a}`;
+  }
+  function resumenMes({ mes, gastos, eventos, personaId = null, proyectoId = null }) {
+    const filtro = (x) => vivo4(x) && (!personaId || x.personaId === personaId) && (!proyectoId || x.proyectoId === proyectoId);
+    const gs = gastos.filter(filtro);
+    const abonosTodos = eventos.filter((e) => filtro(e) && e.tipo === "deposito");
+    const cobrables = gs.filter((g) => !g.personal);
+    const ids = /* @__PURE__ */ new Set([
+      ...cobrables.filter((g) => mesDe(g.fecha) === mes).map((g) => g.proyectoId),
+      ...abonosTodos.filter((e) => mesDe(e.fecha) === mes).map((e) => e.proyectoId)
+    ]);
+    const proyectos = [...ids].filter(Boolean).map((pid) => {
+      const g = cobrables.filter((x) => x.proyectoId === pid && mesDe(x.fecha) === mes).sort(ordenGastos);
+      const a = abonosTodos.filter((x) => x.proyectoId === pid && mesDe(x.fecha) === mes).sort((x, y) => (x.fecha || "").localeCompare(y.fecha || ""));
+      const gastado = suma(g), abonado = suma(a);
+      const anterior = suma(cobrables.filter((x) => x.proyectoId === pid && mesDe(x.fecha) < mes)) - suma(abonosTodos.filter((x) => x.proyectoId === pid && mesDe(x.fecha) < mes));
+      return { proyectoId: pid, gastos: g, abonos: a, gastado, abonado, porCobrar: gastado - abonado, anterior, acumulado: anterior + gastado - abonado, porCategoria: porCategoria(g) };
+    }).sort((x, y) => y.gastado - x.gastado || String(x.proyectoId).localeCompare(String(y.proyectoId)));
+    const personales = gs.filter((g) => g.personal && mesDe(g.fecha) === mes).sort(ordenGastos);
+    const abonos = abonosTodos.filter((e) => mesDe(e.fecha) === mes).sort((x, y) => (x.fecha || "").localeCompare(y.fecha || ""));
+    const t = (k) => proyectos.reduce((n, p) => n + p[k], 0);
+    return { mes, proyectos, personales, abonos, totales: { gastado: t("gastado"), abonado: t("abonado"), porCobrar: t("porCobrar"), anterior: t("anterior"), acumulado: t("acumulado"), personal: suma(personales), nGastos: proyectos.reduce((n, p) => n + p.gastos.length, 0) } };
+  }
 
   // modulos/gastos/datos.js
   var SCHEMA_VERSION4 = 1;
@@ -1703,6 +1765,18 @@ Content-Type: ${mime}\r
   }
   async function restaurarGasto(id) {
     return restaurar(ALM5.gastos, id, { personaId: persona3 });
+  }
+  var evento = (datos, orden = 0) => ({ almacen: ALM5.eventos, registro: sello4({ fecha: hoyISO(), por: persona3, orden, ...datos }) });
+  async function registrarDeposito({ personaId, proyectoId, monto, fecha = hoyISO(), rendicionId = null, nota = "", origen = "rrhh" }) {
+    if (!personaId || !proyectoId) throw new Error("Elige la persona y el proyecto del abono.");
+    if (!(monto > 0)) throw new Error("Falta el monto del abono.");
+    await guardarVarios([evento({ tipo: "deposito", personaId, proyectoId, rendicionId, monto: Math.round(monto), fecha, nota, origen })]);
+  }
+  async function quitarDeposito(id) {
+    return enviarAPapelera(ALM5.eventos, id, { personaId: persona3 });
+  }
+  async function restaurarDeposito(id) {
+    return restaurar(ALM5.eventos, id, { personaId: persona3 });
   }
 
   // modulos/vuelos/datos.js
@@ -2403,8 +2477,280 @@ Content-Type: ${mime}\r
     return guardar(almacen, sello6({ ...previo || {}, ...datos }));
   }
 
+  // modulos/gastos/lector.js
+  function importesEn(t) {
+    const re = /\d{1,3}(?:[.,]\s?\d{3})+|\d{3,}/g, out = [];
+    let m;
+    while (m = re.exec(String(t))) {
+      const n = parseInt(m[0].replace(/[.,\s]/g, ""), 10);
+      if (n >= 100 && n < 5e6) out.push(n);
+    }
+    return out;
+  }
+  function montoDeTexto(t) {
+    const m = String(t).match(/\d{1,3}(?:[.,]\s?\d{3})+|\d{2,}/g);
+    if (!m) return null;
+    for (const x of m) {
+      const n = parseInt(x.replace(/[.,\s]/g, ""), 10);
+      if (n > 0 && n < 5e7) return n;
+    }
+    return null;
+  }
+  function fechaDeTexto(t) {
+    let m, y, mo, d;
+    if (m = t.match(/(\d{4})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{1,2})/)) {
+      y = +m[1];
+      mo = +m[2];
+      d = +m[3];
+    } else if (m = t.match(/(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{4})/)) {
+      d = +m[1];
+      mo = +m[2];
+      y = +m[3];
+    } else if (m = t.match(/(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{2})\b/)) {
+      d = +m[1];
+      mo = +m[2];
+      y = 2e3 + +m[3];
+    } else return null;
+    if (y < 2020 || y > 2040 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  function detectarMonto(lineas) {
+    const CLAVES2 = [[/total\s*a\s*pagar/i, 4], [/\btotal\b/i, 3], [/monto/i, 2], [/a\s*pagar|importe/i, 2]];
+    const MALAS = /sub\s*-?\s*total|neto|\biva\b|iev|fepp|\bief\b|descuent|impuesto|propina|vuelto|afecto|exento|cant\b|unit/i;
+    let mejor = null;
+    lineas.forEach((l, i) => {
+      let sc = 0;
+      for (const [re, p] of CLAVES2) if (re.test(l)) sc = Math.max(sc, p);
+      if (!sc || MALAS.test(l)) return;
+      let am = importesEn(l);
+      if (!am.length && lineas[i + 1]) am = importesEn(lineas[i + 1]);
+      if (!am.length) return;
+      if (!mejor || sc >= mejor.sc) mejor = { sc, n: am[am.length - 1] };
+    });
+    if (!mejor) lineas.forEach((l) => {
+      if (MALAS.test(l)) return;
+      for (const v of importesEn(l).filter((x) => x >= 500)) if (!mejor || v > mejor.n) mejor = { sc: 0, n: v };
+    });
+    return mejor ? mejor.n : null;
+  }
+  function detectarFecha(lineas) {
+    const orden = [...lineas.keys()].filter((i) => /fecha/i.test(lineas[i])).concat([...lineas.keys()].filter((i) => !/fecha/i.test(lineas[i])));
+    for (const i of orden) {
+      const f = fechaDeTexto(lineas[i]);
+      if (f) return f;
+    }
+    return null;
+  }
+  function detectarComercio(L) {
+    const SALTAR = /^(rut|r\.?\s?u\.?\s?t|boleta|factura|nro|n[°º]|fecha|hora|v[aá]lido|compra|getnet|sii|www|http|tel|fono|direcc|giro|comuna|sucursal|cliente|se[ñn]ores|vendedor|caja|pos|trans|recibo|venta|descripci|producto|total|timbre|aprobaci|tarjeta|monto|comprobaci|pin\b|voucher|copia|cliente|aprobado|d[eé]bito|cr[eé]dito)/i;
+    const letras = (t) => (t.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/g) || []).length;
+    for (let i = 0; i < Math.min(L.length, 25); i++) {
+      const m = L[i].match(/r\.?\s?social\s*[:;\-]?\s*(.{5,})/i);
+      if (m) return m[1].trim();
+    }
+    for (let i = 1; i < Math.min(L.length, 14); i++) {
+      if (/^\s*\d{1,2}\.?\d{3}\.?\d{3}\s*[-–—]?\s*[\dkK]\s*$/.test(L[i])) {
+        const p = L[i - 1].trim();
+        if (p.length >= 4 && p.length <= 32 && letras(p) / p.length > 0.7 && !SALTAR.test(p)) return p;
+      }
+    }
+    for (let i = 0; i < Math.min(L.length, 14); i++) {
+      const t = L[i].trim();
+      if (t.length >= 5 && letras(t) >= 5 && letras(t) / t.length > 0.6 && !SALTAR.test(t)) return t;
+    }
+    return null;
+  }
+  function detectarCategoria(texto) {
+    const comb = /diesel|di[eé]sel|bencina|combustible|adblue|copec|petrobras|shell\b|enex|gasolin/i;
+    if (comb.test(texto)) return "Combustible";
+    if (/hotel|hostal|hosteria|hosped|residencial|caba[ñn]a|alojamiento|airbnb/i.test(texto)) return "Alojamiento";
+    if (/sandwich|s[aá]ndwich|empanada|restaur|caf[eé]|pizza|burger|almuerzo|pedidosya|panader|minimarket|supermerc|bebida|cevicher|comida|kiosco|market/i.test(texto)) return "Alimentación";
+    if (/peaje|televia|p[oó]rtico/i.test(texto)) return "Peajes";
+    if (/estacionamiento|taxi|uber|cabify|pasaje|bus\b|metro/i.test(texto)) return "Movilización";
+    if (/ferreter|sodimac|easy\b|construmart|materiales|herramienta/i.test(texto)) return "Materiales";
+    return null;
+  }
+  function interpretarBoleta(lineas) {
+    const L = lineas.map((x) => String(x).trim()).filter(Boolean);
+    const cat = detectarCategoria(L.join("\n"));
+    return { lineas: L, monto: detectarMonto(L), fecha: detectarFecha(L), comercio: (detectarComercio(L) || "").slice(0, 60) || null, categoria: CATEGORIAS2.includes(cat) ? cat : null };
+  }
+  async function prepararFoto(archivo) {
+    const bmp = await createImageBitmap(archivo, { imageOrientation: "from-image" }).catch(() => new Promise((res, rej) => {
+      const u = URL.createObjectURL(archivo), i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = u;
+    }));
+    const w = bmp.width, h = bmp.height, largo = Math.max(w, h);
+    const k = largo > 2e3 ? 2e3 / largo : largo < 1400 ? 1600 / largo : 1;
+    const W = Math.round(w * k), H = Math.round(h * k);
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const x = c.getContext("2d");
+    x.drawImage(bmp, 0, 0, W, H);
+    const id = x.getImageData(0, 0, W, H), d = id.data, hist = new Uint32Array(256);
+    for (let i = 0; i < d.length; i += 4) {
+      const g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1e3 | 0;
+      d[i] = d[i + 1] = d[i + 2] = g;
+      hist[g]++;
+    }
+    const tot = W * H;
+    let acc = 0, lo = 0, hi = 255;
+    for (let i = 0; i < 256; i++) {
+      acc += hist[i];
+      if (acc > tot * 0.01) {
+        lo = i;
+        break;
+      }
+    }
+    acc = 0;
+    for (let i = 255; i >= 0; i--) {
+      acc += hist[i];
+      if (acc > tot * 0.01) {
+        hi = i;
+        break;
+      }
+    }
+    if (hi - lo < 40) {
+      lo = 0;
+      hi = 255;
+    }
+    const sc = 255 / (hi - lo);
+    for (let i = 0; i < d.length; i += 4) {
+      const g = Math.max(0, Math.min(255, (d[i] - lo) * sc));
+      d[i] = d[i + 1] = d[i + 2] = g;
+    }
+    x.putImageData(id, 0, 0);
+    return c;
+  }
+  var trabajador = null;
+  var base = "";
+  var progreso = null;
+  function cargarScriptOcr(url) {
+    return new Promise((res, rej) => {
+      if (globalThis.Tesseract) return res();
+      const s = document.createElement("script");
+      s.src = url;
+      s.onload = res;
+      s.onerror = () => rej(new Error("No se pudo cargar el lector de boletas."));
+      document.head.appendChild(s);
+    });
+  }
+  async function obtenerTrabajador(carpeta) {
+    if (trabajador && base === carpeta) return trabajador;
+    base = carpeta;
+    const abs = new URL(carpeta, document.baseURI).href;
+    trabajador = (async () => {
+      await cargarScriptOcr(abs + "tesseract.min.js");
+      const w = await globalThis.Tesseract.createWorker("spa", 1, {
+        workerPath: abs + "worker.min.js",
+        corePath: abs + "core",
+        langPath: abs + "lang",
+        gzip: true,
+        workerBlobURL: false,
+        cacheMethod: "none",
+        logger: (m) => {
+          if (progreso) progreso(m);
+        }
+      });
+      await w.setParameters({ preserve_interword_spaces: "1" });
+      return w;
+    })().catch((e) => {
+      trabajador = null;
+      throw e;
+    });
+    return trabajador;
+  }
+  var lineasDe = (data) => (data.lines || []).map((l) => (l.text || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+  async function leerBoleta(archivo, { carpeta = "vendor/ocr/", onProgreso = null } = {}) {
+    progreso = (m) => {
+      if (!onProgreso) return;
+      if (m.status === "recognizing text") onProgreso(`Leyendo la boleta… ${Math.round(m.progress * 100)}%`, m.progress);
+      else if (/loading|initializ/.test(m.status || "")) onProgreso("Preparando el lector (solo la primera vez)…", m.progress || 0);
+    };
+    if (onProgreso) onProgreso("Preparando la foto…", null);
+    const lienzo = await prepararFoto(archivo);
+    const w = await obtenerTrabajador(carpeta);
+    let lineas = lineasDe((await w.recognize(lienzo)).data);
+    let r = interpretarBoleta(lineas);
+    if (r.monto == null) {
+      if (onProgreso) onProgreso("Probando otra forma de leer…", 0.5);
+      await w.setParameters({ tessedit_pageseg_mode: "11" });
+      const r2 = interpretarBoleta(lineasDe((await w.recognize(lienzo)).data));
+      await w.setParameters({ tessedit_pageseg_mode: "6" });
+      if (r2.monto != null || r2.lineas.length > r.lineas.length) r = r2;
+    }
+    if (onProgreso) onProgreso("", null);
+    return r;
+  }
+  var ESTILO = `.lb-lect{margin:.5rem 0;padding:.6rem .7rem;border:1px solid rgba(127,127,127,.35);border-radius:10px;font-size:.9rem;line-height:1.35}
+.lb-lect b{font-weight:600}.lb-lect .lb-est{margin:0}.lb-lect details{margin-top:.4rem}.lb-lect summary{cursor:pointer;opacity:.8}
+.lb-lin{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;padding:.25rem 0;border-top:1px solid rgba(127,127,127,.2)}
+.lb-lin span{flex:1 1 12rem;min-width:0;overflow-wrap:anywhere}
+.lb-lin button{font:inherit;font-size:.8rem;padding:.2rem .55rem;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;opacity:.85}
+.lb-lin button:active{opacity:1}`;
+  async function pintarLectura(zona, archivo, { aplicar, vacio: vacio2 = () => true, carpeta = "vendor/ocr/", leer: leer2 = leerBoleta } = {}) {
+    if (!zona) return null;
+    if (!document.getElementById("lb-estilo")) {
+      const s = document.createElement("style");
+      s.id = "lb-estilo";
+      s.textContent = ESTILO;
+      document.head.appendChild(s);
+    }
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    zona.innerHTML = "";
+    if (!archivo || !/^image\//.test(archivo.type || "")) return null;
+    const marca = Symbol("lectura");
+    zona._lectura = marca;
+    const pintar = (txt) => {
+      if (zona._lectura === marca) zona.innerHTML = `<div class="lb-lect"><p class="lb-est" role="status">${esc(txt)}</p></div>`;
+    };
+    pintar("Leyendo la boleta… (la primera vez demora un poco más)");
+    let r;
+    try {
+      r = await leer2(archivo, { carpeta, onProgreso: (t) => {
+        if (t) pintar(t);
+      } });
+    } catch (e) {
+      console.warn("Lectura de boleta:", e);
+      pintar("No pude leer la boleta. Escribe los datos a mano.");
+      return null;
+    }
+    if (zona._lectura !== marca) return r;
+    const puestos = [];
+    if (r.monto != null && vacio2("monto")) {
+      aplicar("monto", r.monto);
+      puestos.push("monto");
+    }
+    if (r.fecha && vacio2("fecha")) {
+      aplicar("fecha", r.fecha);
+      puestos.push("fecha");
+    }
+    if (r.comercio && vacio2("comercio")) {
+      aplicar("comercio", r.comercio);
+      puestos.push("comercio");
+    }
+    if (r.categoria && vacio2("categoria")) {
+      aplicar("categoria", r.categoria);
+      puestos.push("categoría");
+    }
+    const resumen2 = puestos.length ? `Leí de la boleta: ${puestos.join(", ")}. Revísalo antes de guardar.` : r.lineas.length ? "Leí texto pero no pude estar seguro de los datos. Toca una línea para usarla." : "No encontré texto en la foto. Escribe los datos a mano.";
+    const filas = r.lineas.slice(0, 40).map((l, i) => `<div class="lb-lin"><span>${esc(l)}</span>${montoDeTexto(l) ? `<button type="button" data-i="${i}" data-c="monto">Monto</button>` : ""}${fechaDeTexto(l) ? `<button type="button" data-i="${i}" data-c="fecha">Fecha</button>` : ""}<button type="button" data-i="${i}" data-c="comercio">Comercio</button></div>`).join("");
+    zona.innerHTML = `<div class="lb-lect"><p class="lb-est" role="status">${esc(resumen2)}</p>${filas ? `<details><summary>Ver el texto leído y elegir</summary>${filas}</details>` : ""}</div>`;
+    zona.querySelectorAll(".lb-lin button").forEach((b) => b.addEventListener("click", () => {
+      const l = r.lineas[+b.dataset.i], c = b.dataset.c;
+      if (c === "monto") aplicar("monto", montoDeTexto(l));
+      else if (c === "fecha") aplicar("fecha", fechaDeTexto(l));
+      else aplicar("comercio", l.slice(0, 60));
+      b.style.opacity = ".4";
+    }));
+    return r;
+  }
+
   // app/conexion-terreno.js
-  var VERSION = "1.8 (Sistema v0.21.1)";
+  var VERSION = "1.10 (Sistema v0.28)";
   var CLAVE_PERSONA = "sistema_conexion_persona";
   var CLAVE_CARPETA = "sistema_conexion_carpeta";
   var CLAVE_CODIGO = "sistema_conexion_codigo";
@@ -2603,9 +2949,9 @@ Content-Type: ${mime}\r
     }
     return out;
   }
-  async function registrarAvance2({ hojaId, sector, fecha, pct, base = "", alturaBase = null, obs = "" }) {
+  async function registrarAvance2({ hojaId, sector, fecha, pct, base: base2 = "", alturaBase = null, obs = "" }) {
     const p = yo();
-    return registrarAvanceSector({ hojaId, sector, fecha: fecha || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), pct, base, alturaBase, obs }, { personaId: p.id, nombrePersona: p.nombre, origen: "terreno" });
+    return registrarAvanceSector({ hojaId, sector, fecha: fecha || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10), pct, base: base2, alturaBase, obs }, { personaId: p.id, nombrePersona: p.nombre, origen: "terreno" });
   }
   async function opcionesProyecto(proyectoId) {
     const p = yo();
@@ -2647,6 +2993,7 @@ Content-Type: ${mime}\r
     proyectoId: g.proyectoId,
     rendicionId: g.rendicionId || null,
     archivoId: g.archivoId || null,
+    personal: !!g.personal,
     sinBoleta: !!g.sinBoleta,
     motivoSinBoleta: g.motivoSinBoleta || "",
     creadoEn: g.creadoEn
@@ -2686,12 +3033,25 @@ Content-Type: ${mime}\r
       });
     }
     const devueltas = rendiciones.filter((r) => r.estado === "devuelta" && r.proyectoId === proyectoId).map((r) => ({ ...r, gastos: d.gastos.filter((g) => g.rendicionId === r.id).sort(ordenGastos).map(resumenGasto) }));
+    const personales = d.gastos.filter((g) => g.personal && g.personaId === p.id && g.proyectoId === proyectoId).sort(ordenGastos).reverse().map(resumenGasto);
+    const hoy = /* @__PURE__ */ new Date();
+    const mes = mesDe(`${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-01`);
+    const rm = resumenMes({ mes, gastos: d.gastos, eventos: d.eventos, personaId: p.id });
+    const resumen2 = {
+      mes,
+      texto: nombreMes2(mes),
+      totales: rm.totales,
+      proyectos: await Promise.all(rm.proyectos.map(async (x) => ({ proyectoId: x.proyectoId, nombre: await nom(x.proyectoId), gastado: x.gastado, abonado: x.abonado, porCobrar: x.porCobrar }))),
+      abonos: await Promise.all(rm.abonos.map(async (a) => ({ id: a.id, fecha: a.fecha, monto: a.monto, nota: a.nota || "", proyectoId: a.proyectoId, proyecto: await nom(a.proyectoId), quitable: !a.rendicionId })))
+    };
     return {
       proyectoId,
       numeroSiguiente: numeroSiguiente(d.rendiciones, p.id),
       borrador: { gastos: [...b.gastos].sort(ordenGastos).reverse().map(resumenGasto), fondo: b.fondo, gastado: b.gastado, saldo: b.saldo, anterior: b.anterior, depositos: b.depositos },
       devueltas,
-      rendiciones
+      rendiciones,
+      personales,
+      resumen: resumen2
     };
   }
   async function gastosDevueltos() {
@@ -2718,6 +3078,7 @@ Content-Type: ${mime}\r
       proyectoId: previo && previo.rendicionId ? previo.proyectoId : datos.proyectoId || "",
       comercio: String(datos.comercio || "").trim(),
       nota: String(datos.nota || "").trim(),
+      personal: !!datos.personal,
       sinBoleta: false,
       motivoSinBoleta: "",
       tieneBoletaNueva: !!archivo
@@ -2747,6 +3108,23 @@ Content-Type: ${mime}\r
   async function restaurarGasto2(id) {
     yo();
     return restaurarGasto(id);
+  }
+  async function registrarAbono({ proyectoId, monto, fecha, nota = "" }) {
+    const p = yo();
+    fijarPersona3(p.id);
+    const hoy = /* @__PURE__ */ new Date();
+    const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+    await registrarDeposito({ personaId: p.id, proyectoId, monto: Math.round(Number(monto) || 0), fecha: fecha || iso, nota: String(nota || "").trim(), origen: "persona" });
+  }
+  async function quitarAbono(id) {
+    const p = yo();
+    fijarPersona3(p.id);
+    return quitarDeposito(id);
+  }
+  async function restaurarAbono(id) {
+    const p = yo();
+    fijarPersona3(p.id);
+    return restaurarDeposito(id);
   }
   async function boleta(archivoId) {
     if (!archivoId) return null;

@@ -20,7 +20,7 @@ import * as Mono from '../modulos/monografias/datos.js'; // solo datos: el paque
 import { obtenerProyecto } from '../compartido/catalogos.js';
 import { obtener } from '../compartido/almacen.js';
 import * as Gastos from '../modulos/gastos/datos.js';
-import { CATEGORIAS, problemasGasto, posiblesDuplicados, libroCuenta, eventosDe, estadoRendicion, ultimo, numeroSiguiente, gastoEditable, ordenGastos, suma } from '../modulos/gastos/modelo.js';
+import { CATEGORIAS, problemasGasto, posiblesDuplicados, libroCuenta, eventosDe, estadoRendicion, ultimo, numeroSiguiente, gastoEditable, ordenGastos, suma, resumenMes, mesDe, nombreMes } from '../modulos/gastos/modelo.js';
 import { urlArchivo, infoArchivo } from '../compartido/archivos.js';
 import { planesDeProyecto as hojasDeProyecto, avanceDeHoja } from '../modulos/vuelos/datos.js';
 import { estadoSectores, totalesAvance, metaDelDia, PORCENTAJES } from '../modulos/vuelos/avance.js';
@@ -30,6 +30,7 @@ import { configEfectiva, plantillasDeTrabajos, instrumentosDeTrabajos } from '..
 import { tiposDeProyecto } from './catalogo.js';
 import { ALM as ALM_ADMIN, guardarRegistro, fijarPersona as fijarPersonaAdmin } from '../modulos/administracion/datos.js';
 
+// v1.9 (Sistema v0.27): gasto personal (no se cobra), abonos por proyecto desde Terreno y resumen del mes en misGastos.
 // v1.4 (Sistema v0.14): gastos desde Terreno — misma lógica y almacenes que el módulo Gastos 0.1 del Sistema.
 // v1.4.1 (Sistema v0.15): mismas funciones; solo el esquema de la base suma los almacenes de Administración y Planificación.
 // v1.4.2 (Sistema v0.16): mismas funciones; los mensajes de vinculación apuntan a Configuración (botón de engranaje del Sistema).
@@ -40,7 +41,7 @@ import { ALM as ALM_ADMIN, guardarRegistro, fijarPersona as fijarPersonaAdmin } 
 //       (configTerreno); cada proyecto entrega su checklist y los instrumentos de sus tipos de trabajo (checklistDeProyecto).
 // v1.8 (Sistema v0.21.1): mismas funciones con nombres genéricos: global window.SistemaConexion, archivo sistema-conexion.js,
 //       base «sistema_trabajo» y claves sistema_…; la primera vez copia la base y las claves de la instalación anterior.
-export const VERSION = '1.8 (Sistema v0.21.1)';
+export const VERSION = '1.10 (Sistema v0.28)';
 const CLAVE_PERSONA = 'sistema_conexion_persona';
 const CLAVE_CARPETA = 'sistema_conexion_carpeta';
 const CLAVE_CODIGO = 'sistema_conexion_codigo'; // código del QR pendiente (sobrevive a recargas y a pasar a la app instalada)
@@ -313,7 +314,7 @@ const aArchivo = async a => {
   return new File([blob], `boleta.${(blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}`, { type: blob.type });
 };
 const resumenGasto = g => ({ id: g.id, fecha: g.fecha, monto: g.monto, categoria: g.categoria, comercio: g.comercio || '', nota: g.nota || '',
-  proyectoId: g.proyectoId, rendicionId: g.rendicionId || null, archivoId: g.archivoId || null, sinBoleta: !!g.sinBoleta, motivoSinBoleta: g.motivoSinBoleta || '', creadoEn: g.creadoEn });
+  proyectoId: g.proyectoId, rendicionId: g.rendicionId || null, archivoId: g.archivoId || null, personal: !!g.personal, sinBoleta: !!g.sinBoleta, motivoSinBoleta: g.motivoSinBoleta || '', creadoEn: g.creadoEn });
 
 /** Proyectos donde se puede cargar un gasto: los activos (primero los propios) y al final «Oficina». [{ id, nombre, mio }] */
 export async function proyectosGastos() {
@@ -348,10 +349,17 @@ export async function misGastos(proyectoId) {
   }
   const devueltas = rendiciones.filter(r => r.estado === 'devuelta' && r.proyectoId === proyectoId)
     .map(r => ({ ...r, gastos: d.gastos.filter(g => g.rendicionId === r.id).sort(ordenGastos).map(resumenGasto) }));
+  // v1.9 · gastos personales de la cuenta (no se cobran) y resumen del mes de la persona, por proyecto.
+  const personales = d.gastos.filter(g => g.personal && g.personaId === p.id && g.proyectoId === proyectoId).sort(ordenGastos).reverse().map(resumenGasto);
+  const hoy = new Date(); const mes = mesDe(`${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-01`);
+  const rm = resumenMes({ mes, gastos: d.gastos, eventos: d.eventos, personaId: p.id });
+  const resumen = { mes, texto: nombreMes(mes), totales: rm.totales,
+    proyectos: await Promise.all(rm.proyectos.map(async x => ({ proyectoId: x.proyectoId, nombre: await nom(x.proyectoId), gastado: x.gastado, abonado: x.abonado, porCobrar: x.porCobrar }))),
+    abonos: await Promise.all(rm.abonos.map(async a => ({ id: a.id, fecha: a.fecha, monto: a.monto, nota: a.nota || '', proyectoId: a.proyectoId, proyecto: await nom(a.proyectoId), quitable: !a.rendicionId }))) };
   return {
     proyectoId, numeroSiguiente: numeroSiguiente(d.rendiciones, p.id),
     borrador: { gastos: [...b.gastos].sort(ordenGastos).reverse().map(resumenGasto), fondo: b.fondo, gastado: b.gastado, saldo: b.saldo, anterior: b.anterior, depositos: b.depositos },
-    devueltas, rendiciones,
+    devueltas, rendiciones, personales, resumen,
   };
 }
 
@@ -385,7 +393,7 @@ export async function guardarGasto(datos, { archivo = null, confirmarDuplicado =
     monto: Math.round(Number(datos.monto) || 0), categoria: datos.categoria || '', fecha: datos.fecha || '',
     proyectoId: previo && previo.rendicionId ? previo.proyectoId : (datos.proyectoId || ''),
     comercio: String(datos.comercio || '').trim(), nota: String(datos.nota || '').trim(),
-    sinBoleta: false, motivoSinBoleta: '', tieneBoletaNueva: !!archivo,
+    personal: !!datos.personal, sinBoleta: false, motivoSinBoleta: '', tieneBoletaNueva: !!archivo,
   };
   const probs = problemasGasto(g).map(t => t.startsWith('Agrega la foto') ? 'Agrega la foto de la boleta o del comprobante.' : t);
   if (probs.length) throw new Error(probs.join(' '));
@@ -413,6 +421,21 @@ export async function eliminarGasto(id) {
 }
 export async function restaurarGasto(id) { yo(); return Gastos.restaurarGasto(id); }
 
+/**
+ * v1.9 · La persona anota un abono: dinero que la empresa le depositó por un proyecto. Siempre ligado a un proyecto.
+ * datos: { proyectoId, monto, fecha?, nota? }. Se descuenta de lo gastado en ese proyecto en el resumen del mes.
+ */
+export async function registrarAbono({ proyectoId, monto, fecha, nota = '' }) {
+  const p = yo();
+  Gastos.fijarPersona(p.id);
+  const hoy = new Date();
+  const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+  await Gastos.registrarDeposito({ personaId: p.id, proyectoId, monto: Math.round(Number(monto) || 0), fecha: fecha || iso, nota: String(nota || '').trim(), origen: 'persona' });
+}
+/** Quita un abono propio registrado por error (va a la papelera; se puede restaurar). */
+export async function quitarAbono(id) { const p = yo(); Gastos.fijarPersona(p.id); return Gastos.quitarDeposito(id); }
+export async function restaurarAbono(id) { const p = yo(); Gastos.fijarPersona(p.id); return Gastos.restaurarDeposito(id); }
+
 /** Boleta para mostrarla: { url, mime, nombre } (la baja de la nube si en este teléfono solo está la referencia), o null. */
 export async function boleta(archivoId) {
   if (!archivoId) return null;
@@ -436,3 +459,6 @@ export const alCambiarNube = fn => nube.alEstado(fn);
 export const alLlegarDatos = fn => { oyentesDatos.add(fn); return () => oyentesDatos.delete(fn); };
 export const sincronizar = () => nube.sincronizar();
 export const codigoQR = () => codigoPendiente;
+
+// v0.28 — lectura automática de la boleta en el formulario de gasto de Terreno (OCR en el teléfono; archivos en vendor/ocr/).
+export { leerBoleta, pintarLectura } from '../modulos/gastos/lector.js';

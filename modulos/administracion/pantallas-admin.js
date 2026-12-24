@@ -2,7 +2,7 @@
 // (SUCAL), viajes, fondos por rendir (lectura desde Gastos), guías de despacho, mandantes y configuración común.
 // Rutas: #/administracion[/vehiculos] · #/administracion/vehiculo/<id> · /acreditacion · /viajes · /fondos · /guias · /mandantes · /configuracion
 
-import { hoyISO } from '../../compartido/util.js';
+import { hoyISO, clp as clpComun } from '../../compartido/util.js';
 import { ALM, guardarRegistro, guardarConfig, aPapelera } from './datos.js';
 import {
   tiposDe, acreditacion, estadoDocumentos, ESTADOS_GUIA, ESTADOS_VIAJE, ESTADOS_PLATAFORMA,
@@ -109,7 +109,7 @@ export function viajes(v) {
 
 // ─────────────────────────── Fondos por rendir (desde Gastos, sin duplicar datos) ───────────────────────────
 export async function fondos(v) {
-  const clp = n => `$${Math.round(n || 0).toLocaleString('es-CL')}`;
+  const clp = clpComun;
   const filas = [];
   for (const p of v.st.proyectos.filter(x => x.estado !== 'cerrado')) {
     const r = await v.gastos(p.id);

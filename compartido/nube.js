@@ -180,6 +180,14 @@ async function mezclar(remoto) {
   return cambios;
 }
 
+/** v0.28 · Sube un archivo suelto a la carpeta «Respaldos» de la nube (respaldo semanal). Devuelve false si no hay nube conectada. */
+export async function subirRespaldo(nombre, blob) {
+  if (!adaptador || !adaptador.tokenVigente() || !cfg.carpetaId) return false;
+  const carpetaId = await adaptador.asegurarRuta(cfg.carpetaId, 'Respaldos');
+  await adaptador.subir({ carpetaId, nombre, blob, mime: 'application/json' });
+  return true;
+}
+
 async function subirArchivosPendientes(raiz) {
   let n = 0;
   for (const a of await todos(ALM_ARCHIVOS)) {

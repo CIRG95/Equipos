@@ -15,8 +15,10 @@ import {
 import {
   CATEGORIAS, ESTADOS, clp, leerMonto, suma, posiblesDuplicados, problemasGasto, eventosDe, estadoRendicion,
   gastoEditable, numeroSiguiente, libroCuenta, sugerenciaCierre, ultimo, porCategoria, ordenGastos,
+  resumenMes, mesesConDatos, mesDe, nombreMes, sumarMeses,
 } from './modelo.js';
-import { descargarExcel, descargarPdf } from './exportar.js';
+import { descargarExcel, descargarPdf, descargarExcelMes, descargarPdfMes } from './exportar.js';
+import { pintarLectura } from './lector.js';
 
 const ICO = {
   camara: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
@@ -38,7 +40,7 @@ export function montarPantallas(contenedor, ctx) {
   const st = {
     vista: ctx.vista || null, id: ctx.id || null,
     d: { gastos: [], rendiciones: [], eventos: [] }, proyectos: [], personas: [],
-    archivo: null, previa: null, confirmarDup: false, obs: new Set(), eliminadas: [], filtro: leerLS('gastos_filtro_rrhh', 'enviada'),
+    mes: null, personaMes: leerLS('gastos_persona_mes', ''), archivo: null, previa: null, confirmarDup: false, obs: new Set(), eliminadas: [], filtro: leerLS('gastos_filtro_rrhh', 'enviada'),
   };
   const nomProy = id => id === OFICINA_ID ? 'Oficina' : ((st.proyectos.find(p => p.id === id) || {}).nombre || 'Proyecto sin nombre');
   const nomPers = id => (st.personas.find(p => p.id === id) || {}).nombre || 'Sin persona';
@@ -53,7 +55,7 @@ export function montarPantallas(contenedor, ctx) {
   function proyectoActual() {
     const pedido = st.vista === 'proyecto' || st.vista === 'nuevo' ? st.id : null;
     const ok = id => id && st.proyectos.some(p => p.id === id);
-    const id = ok(pedido) ? pedido : ok(leerLS('gastos_proyecto', '')) ? leerLS('gastos_proyecto', '') : (st.proyectos.find(p => p.id !== OFICINA_ID && p.estado !== 'cerrado') || {}).id || OFICINA_ID;
+    const id = ok(pedido) ? pedido : ok(ctx.proyectoFiltro) ? ctx.proyectoFiltro : ok(leerLS('gastos_proyecto', '')) ? leerLS('gastos_proyecto', '') : (st.proyectos.find(p => p.id !== OFICINA_ID && p.estado !== 'cerrado') || {}).id || OFICINA_ID;
     return id;
   }
 
@@ -69,6 +71,7 @@ export function montarPantallas(contenedor, ctx) {
     try {
       if (st.vista === 'nuevo' || st.vista === 'gasto') html = vistaGasto();
       else if (st.vista === 'rendicion') html = vistaRendicion();
+      else if (st.vista === 'mes') html = vistaMes();
       else html = esRrhh ? vistaBandeja() : vistaMisGastos();
     } catch (e) { console.error(e); html = `<div class="sis-error">${esc(e.message || e)}</div>`; }
     raiz.innerHTML = `<div class="sis-vista">${html}</div>`;
@@ -89,12 +92,15 @@ export function montarPantallas(contenedor, ctx) {
       <div class="gs-kpi ${f.saldo < 0 ? 'persona' : f.saldo > 0 ? 'empresa' : ''}"><small>${f.saldo < 0 ? 'Saldo a favor de la persona' : f.saldo > 0 ? 'Saldo a favor de la empresa' : 'Saldo'}</small><b>${clp(Math.abs(f.saldo))}</b></div>
     </div>`;
 
-  const filaGasto = (g, { enlace = true, obs = null, marcar = false } = {}) => {
+  const filaGasto = (g, { enlace = true, obs = null, marcar = false, eliminar = false } = {}) => {
     const nota = g.sinBoleta ? `Sin boleta · ${esc(g.motivoSinBoleta || '')}` : '';
     const cuerpo = `<span class="gs-mini">${g.sinBoleta || !g.archivoId ? ICO.sin : `<img data-boleta="${esc(g.archivoId)}" alt="" hidden>${ICO.boleta}`}</span>
       <span class="sis-fila-txt"><b>${esc(g.comercio || g.categoria)}</b><span class="sis-tenue">${esc(g.categoria)} · ${g.fecha === hoyISO() ? 'hoy' : fechaLegible(g.fecha)}${nota ? ` · ${nota}` : ''}${g.nota ? ` · ${esc(g.nota)}` : ''}</span></span>
       ${obs && obs.has(g.id) ? '<span class="sis-chip ambar">Observado</span>' : ''}
+      ${g.personal ? '<span class="sis-chip gris">Personal</span>' : ''}
       <b class="gs-monto">${clp(g.monto)}</b>`;
+    // v0.27 · Eliminar visible en la lista: el gasto sigue siendo un enlace y el botón va aparte (no se anidan botones en enlaces).
+    if (eliminar) return `<div class="sis-fila gs-gasto gs-con-x"><a class="gs-fila-enlace" href="#/gastos/gasto/${esc(g.id)}">${cuerpo}</a><button type="button" class="sis-btn chico peligro gs-x" data-accion="eliminar-fila" data-id="${esc(g.id)}" aria-label="Eliminar el gasto de ${esc(g.comercio || g.categoria)} por ${clp(g.monto)}">Eliminar</button></div>`;
     if (marcar) return `<div class="sis-fila gs-gasto"><label class="gs-obs" title="Marcar como observado"><input type="checkbox" data-accion="observar" data-id="${esc(g.id)}" ${st.obs.has(g.id) ? 'checked' : ''}><span>Observado</span></label>
       ${g.archivoId && !g.sinBoleta ? `<button type="button" class="gs-ver" data-accion="ver-boleta" data-id="${esc(g.archivoId)}" aria-label="Ver la boleta de ${esc(g.comercio || g.categoria)}">${cuerpo}</button>` : `<span class="gs-ver">${cuerpo}</span>`}</div>`;
     return enlace ? `<a class="sis-fila gs-gasto${obs && obs.has(g.id) ? ' gs-observado' : ''}" href="#/gastos/gasto/${esc(g.id)}">${cuerpo}</a>`
@@ -113,6 +119,7 @@ export function montarPantallas(contenedor, ctx) {
     const opciones = st.proyectos.filter(p => p.estado !== 'cerrado' || p.id === pid)
       .map(p => `<option value="${esc(p.id)}" ${p.id === pid ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
     const gastosB = [...b.gastos].sort(ordenGastos).reverse();
+    const personales = st.d.gastos.filter(g => g.personal && g.personaId === ctx.personaId && g.proyectoId === pid).sort(ordenGastos).reverse();
     return `<div class="gs-cab"><h1>Gastos</h1>
         <label class="gs-proy"><span>Proyecto</span><select data-accion="proyecto">${opciones}</select></label></div>
       ${devueltas.map(f => { const ev = ultimo(eventosDe(st.d.eventos, f.rendicion.id), 'devuelta'); return `<a class="gs-devuelta" href="#/gastos/rendicion/${esc(f.rendicion.id)}">
@@ -122,11 +129,13 @@ export function montarPantallas(contenedor, ctx) {
         ${!devueltas.length && (b.fondo || b.gastado) ? kpis({ ...b, n: b.gastos.length }) : ''}
         ${!devueltas.length && !b.fondo && b.gastado ? '<p class="sis-tenue">Sin fondo depositado: es un reembolso. Si RRHH te deposita, el saldo se descuenta solo.</p>' : ''}
         <a class="sis-btn primario gs-nuevo" href="#/gastos/nuevo/${esc(pid)}">${ICO.camara}Nuevo gasto (foto de la boleta)</a>
-        ${gastosB.length ? `<div class="sis-lista gs-lista">${gastosB.map(g => filaGasto(g)).join('')}</div>`
+        ${gastosB.length ? `<div class="sis-lista gs-lista">${gastosB.map(g => filaGasto(g, { eliminar: true })).join('')}</div>`
           : vacio(devueltas.length ? 'Sin gastos nuevos. Los gastos de la rendición devuelta se corrigen dentro de ella.' : 'Todavía no hay gastos sin enviar en este proyecto.')}
         ${gastosB.length && !devueltas.length ? `<div class="sis-acciones gs-enviar">
           <button class="sis-btn primario" data-accion="enviar" data-proyecto="${esc(pid)}">Enviar rendición a RRHH · ${clp(b.gastado)}</button></div>` : ''}
       </section>
+      ${personales.length ? `<section class="sis-tarjeta"><h2>Personales · no se cobran <span class="sis-chip gris">${personales.length}</span></h2><p class="sis-tenue">Quedan fuera de las rendiciones y del resumen del mes.</p><div class="sis-lista gs-lista">${personales.map(g => filaGasto(g, { eliminar: true })).join('')}</div></section>` : ''}
+      <section class="sis-tarjeta gs-mes-enlace"><div class="sis-cab"><h2>Resumen del mes</h2><a class="sis-btn chico" href="#/gastos/mes">Ver gastos y abonos del mes</a></div><p class="sis-tenue">Gastado, abonado y por cobrar por proyecto, con Excel y PDF.</p></section>
       <section class="sis-tarjeta">
         <h2>Mis rendiciones</h2>
         ${mias.length ? `<div class="sis-lista">${mias.map(r => filaRendicion(r)).join('')}</div>` : vacio('Cuando envíes tu primera rendición, aparece aquí con su estado.')}
@@ -162,7 +171,8 @@ export function montarPantallas(contenedor, ctx) {
       ${!puede ? `<div class="sis-aviso-linea">Este gasto está en la rendición N° ${r.numero} (${ESTADOS[estadoDe(r)].texto.toLowerCase()}): no se puede cambiar.${g.archivoId ? ' <button type="button" class="sis-btn chico" data-accion="ver-boleta" data-id="' + esc(g.archivoId) + '">Ver boleta</button>' : ''}</div>` : ''}
       <form class="sis-form sis-tarjeta gs-form" data-form="gasto" novalidate>
         <label class="gs-foto${g && g.sinBoleta ? ' apagada' : ''}"><input type="file" name="boleta" accept="image/*,application/pdf" ${dis}>${previa}</label>
-        <label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" autocomplete="off" placeholder="$ 0" value="${g ? esc(clp(g.monto)) : ''}" ${dis}></label>
+        <div data-lectura></div>
+        <label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" autocomplete="off" placeholder="$0" value="${g ? esc(clp(g.monto)) : ''}" ${dis}></label>
         <div class="sis-campo"><span>Categoría</span><div class="gs-cats">${CATEGORIAS.map(c => `<label class="sis-opcion chico"><input type="radio" name="categoria" value="${c}" ${g && g.categoria === c ? 'checked' : ''} ${dis}>${c}</label>`).join('')}</div></div>
         <div class="sis-par">
           <label class="sis-campo"><span>Fecha</span><input type="date" name="fecha" value="${g ? v('fecha') : hoyISO()}" max="${hoyISO()}" ${dis}></label>
@@ -172,6 +182,7 @@ export function montarPantallas(contenedor, ctx) {
           <label class="sis-campo"><span>Comercio</span><input name="comercio" value="${v('comercio')}" placeholder="Ej.: estación de servicio, hostal" ${dis}></label>
           <label class="sis-campo"><span>Nota</span><input name="nota" value="${v('nota')}" placeholder="Ej.: combustible camioneta para el traslado" ${dis}></label>
         </details>
+        <label class="sis-check"><input type="checkbox" name="personal" ${g && g.personal ? 'checked' : ''} ${dis}> Es un gasto personal (no se cobra ni se rinde)</label>
         <label class="sis-check"><input type="checkbox" name="sinBoleta" ${g && g.sinBoleta ? 'checked' : ''} ${dis}> No tengo boleta</label>
         <label class="sis-campo gs-motivo"><span>Motivo (queda marcado para RRHH)</span><input name="motivoSinBoleta" value="${v('motivoSinBoleta')}" placeholder="Ej.: peaje con TAG, estacionamiento sin comprobante" ${dis}></label>
         <div class="gs-problemas" aria-live="polite"></div>
@@ -192,6 +203,7 @@ export function montarPantallas(contenedor, ctx) {
       monto: leerMonto(fd.get('monto')), categoria: fd.get('categoria') || '', fecha: fd.get('fecha') || '',
       proyectoId: fd.get('proyectoId') || (previo && previo.proyectoId) || '',
       comercio: String(fd.get('comercio') || '').trim(), nota: String(fd.get('nota') || '').trim(),
+      personal: fd.get('personal') === 'on',
       sinBoleta: fd.get('sinBoleta') === 'on', motivoSinBoleta: String(fd.get('motivoSinBoleta') || '').trim(),
       tieneBoletaNueva: !!st.archivo,
     };
@@ -258,7 +270,7 @@ export function montarPantallas(contenedor, ctx) {
         <section class="sis-tarjeta">
           <div class="sis-cab"><h2>Gastos</h2>${!esRrhh && est === 'devuelta' ? `<a class="sis-btn chico" href="#/gastos/nuevo/${esc(r.proyectoId)}">+ Agregar gasto</a>` : ''}</div>
           ${marcar ? '<p class="sis-tenue">Toca una boleta para verla en grande. Marca «Observado» lo que la persona debe corregir y luego devuelve con el motivo.</p>' : ''}
-          <div class="sis-lista gs-lista">${gs.map(g => filaGasto(g, { enlace: !esRrhh && est === 'devuelta', obs, marcar })).join('')}</div>
+          <div class="sis-lista gs-lista">${gs.map(g => filaGasto(g, { enlace: !esRrhh && est === 'devuelta', obs, marcar, eliminar: !esRrhh && est === 'devuelta' })).join('')}</div>
           ${nuevos.length ? `<h3 class="gs-sub">Gastos nuevos que van en el reenvío</h3><div class="sis-lista gs-lista">${nuevos.map(g => filaGasto(g)).join('')}</div>` : ''}
           ${porCategoria(gs).length > 1 ? `<div class="gs-cats-total">${porCategoria(gs).map(([c, v]) => `<span>${esc(c)} <b>${clp(v)}</b></span>`).join('')}</div>` : ''}
           ${!esRrhh && est === 'devuelta' ? `<div class="sis-acciones gs-enviar"><button class="sis-btn primario" data-accion="reenviar">Reenviar a RRHH · ${clp(suma(gs) + suma(nuevos))}</button></div>` : ''}
@@ -303,7 +315,7 @@ export function montarPantallas(contenedor, ctx) {
     }
     const deposito = `<section class="sis-tarjeta"><h2>Registrar depósito de fondo</h2>
         <form class="sis-form" data-form="deposito">
-          <div class="sis-par"><label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" placeholder="$ 0"></label>
+          <div class="sis-par"><label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" placeholder="$0"></label>
           <label class="sis-campo"><span>Fecha del depósito</span><input type="date" name="fecha" value="${hoyISO()}"></label></div>
           <label class="sis-campo"><span>Nota (opcional)</span><input name="nota" placeholder="Ej.: transferencia complementaria"></label>
           <div class="sis-acciones"><button class="sis-btn">Registrar depósito</button></div>
@@ -335,7 +347,7 @@ export function montarPantallas(contenedor, ctx) {
 
   // ─────────── RRHH: bandeja ───────────
   function vistaBandeja() {
-    const filtroProy = st.vista === 'proyecto' ? st.id : null;
+    const filtroProy = st.vista === 'proyecto' ? st.id : (ctx.proyectoFiltro || null);
     const todas = st.d.rendiciones.filter(r => !filtroProy || r.proyectoId === filtroProy).map(r => ({ r, est: estadoDe(r), f: filaDe(r) }));
     const mes = hoyISO().slice(0, 7);
     const pagadasMes = todas.filter(x => x.est === 'pagada' && (ultimo(eventosDe(st.d.eventos, x.r.id), 'pagada') || {}).fecha?.startsWith(mes));
@@ -344,7 +356,7 @@ export function montarPantallas(contenedor, ctx) {
     todas.forEach(x => { cuenta[x.est] = (cuenta[x.est] || 0) + 1; });
     const lista = todas.filter(x => st.filtro === 'todas' || x.est === st.filtro).sort((a, b) => (b.r.creadoEn || '').localeCompare(a.r.creadoEn || ''));
     const tab = (k, t, n) => `<button type="button" role="tab" data-accion="filtro" data-f="${k}" aria-selected="${st.filtro === k}">${t}${n != null ? ` <span class="sis-chip gris">${n}</span>` : ''}</button>`;
-    return `<div class="sis-cab"><h1>Rendiciones${filtroProy ? ` · ${esc(nomProy(filtroProy))}` : ''}</h1>${filtroProy ? '<a class="sis-btn chico" href="#/gastos">Ver todas</a>' : ''}</div>
+    return `<div class="sis-cab"><h1>Rendiciones${filtroProy ? ` · ${esc(nomProy(filtroProy))}` : ''}</h1>${filtroProy && st.vista === 'proyecto' ? '<a class="sis-btn chico" href="#/gastos">Ver todas</a>' : ''}</div>
       <div class="sis-kpis gs-kpis-rrhh">
         <div class="sis-kpi ${cuenta.enviada ? 'ambar' : ''}"><span>Por revisar</span><b>${cuenta.enviada}</b></div>
         <div class="sis-kpi"><span>Devueltas</span><b>${cuenta.devuelta}</b></div>
@@ -377,7 +389,7 @@ export function montarPantallas(contenedor, ctx) {
           <div class="gs-dep-campos">
             <label class="sis-campo"><span>Persona</span><select name="personaId"><option value="">Elegir…</option>${st.personas.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}</select></label>
             <label class="sis-campo"><span>Proyecto</span><select name="proyectoId">${st.proyectos.filter(p => p.estado !== 'cerrado').map(p => `<option value="${esc(p.id)}" ${p.id === filtroProy ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
-            <label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" placeholder="$ 0"></label>
+            <label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" placeholder="$0"></label>
             <label class="sis-campo"><span>Fecha</span><input type="date" name="fecha" value="${hoyISO()}"></label>
             <label class="sis-campo"><span>Nota (opcional)</span><input name="nota"></label>
           </div>
@@ -390,6 +402,78 @@ export function montarPantallas(contenedor, ctx) {
         ${deps.length ? `<h3 class="gs-sub">Últimos depósitos</h3><div class="sis-lista">${deps.map(d => `<div class="sis-fila"><span class="sis-fila-txt"><b>${clp(d.monto)} · ${esc(nomPers(d.personaId))}</b><span class="sis-tenue">${esc(nomProy(d.proyectoId))} · ${fechaLegible(d.fecha)}${d.rendicionId && rendicion(d.rendicionId) ? ` · rendición N° ${rendicion(d.rendicionId).numero}` : ''}${d.nota ? ` · ${esc(d.nota)}` : ''}</span></span>
           <button type="button" class="sis-btn chico" data-accion="quitar-deposito" data-id="${esc(d.id)}">Quitar</button></div>`).join('')}</div>` : ''}
       </section>`;
+  }
+
+
+  // ─────────── v0.27 · Resumen del mes (terreno: lo mío; RRHH: todas las personas o una) ───────────
+  function mesElegido() { return /^\d{4}-\d{2}$/.test(st.id || '') ? st.id : mesDe(hoyISO()); }
+  function personaDelMes() { return esRrhh ? (st.personaMes || null) : ctx.personaId; }
+  function resumenElegido() {
+    return resumenMes({ mes: mesElegido(), gastos: st.d.gastos, eventos: st.d.eventos, personaId: personaDelMes(), proyectoId: ctx.proyectoFiltro || null });
+  }
+  const etiquetaPorCobrar = n => n < 0 ? 'A favor de la empresa' : 'Por cobrar';
+
+  function vistaMes() {
+    if (!esRrhh && !ctx.personaId) return `<h1>Gastos del mes</h1>${vacio('Elige quién eres arriba (persona) para ver tus gastos del mes.')}`;
+    const mes = mesElegido(), res = resumenElegido(), t = res.totales;
+    const meses = [...new Set([...mesesConDatos({ gastos: st.d.gastos, eventos: st.d.eventos, hoy: hoyISO() }), mes])].sort().reverse();
+    const proyOpciones = st.proyectos.filter(p => p.estado !== 'cerrado' || res.proyectos.some(x => x.proyectoId === p.id));
+    const defProy = ctx.proyectoFiltro || (res.proyectos[0] || {}).proyectoId || proyectoActual();
+    const personaSel = esRrhh
+      ? `<label class="gs-proy"><span>Persona</span><select data-accion="persona-mes"><option value="">Todas las personas</option>${st.personas.map(p => `<option value="${esc(p.id)}" ${p.id === st.personaMes ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>` : '';
+    const filaProy = p => `<tr><td><b>${esc(nomProy(p.proyectoId))}</b>${p.anterior ? `<br><small class="sis-tenue">Antes de este mes: ${clp(p.anterior)}</small>` : ''}</td><td class="num">${p.gastos.length}</td><td class="num">${clp(p.gastado)}</td><td class="num">${clp(p.abonado)}</td><td class="num"><b>${clp(p.porCobrar)}</b></td></tr>`;
+    return `<div class="gs-cab"><h1>Gastos del mes${ctx.proyectoFiltro ? ` · ${esc(nomProy(ctx.proyectoFiltro))}` : ''}</h1>
+        <div class="gs-mes-nav">
+          <button type="button" class="sis-btn chico" data-accion="mes-ir" data-mes="${sumarMeses(mes, -1)}" aria-label="Mes anterior">‹</button>
+          <label class="gs-proy"><span>Mes</span><select data-accion="mes-elegir">${meses.map(m => `<option value="${m}" ${m === mes ? 'selected' : ''}>${esc(nombreMes(m))}</option>`).join('')}</select></label>
+          <button type="button" class="sis-btn chico" data-accion="mes-ir" data-mes="${sumarMeses(mes, 1)}" aria-label="Mes siguiente">›</button>
+          ${personaSel}
+        </div></div>
+      <div class="gs-kpis">
+        <div class="gs-kpi"><small>Gastado${t.nGastos ? ` (${t.nGastos})` : ''}</small><b>${clp(t.gastado)}</b></div>
+        <div class="gs-kpi"><small>Abonado</small><b>${clp(t.abonado)}</b></div>
+        <div class="gs-kpi ${t.porCobrar > 0 ? 'persona' : t.porCobrar < 0 ? 'empresa' : ''}"><small>${etiquetaPorCobrar(t.porCobrar)}</small><b>${clp(Math.abs(t.porCobrar))}</b>${t.anterior ? `<span>Meses anteriores: ${clp(t.anterior)} · acumulado ${clp(t.acumulado)}</span>` : ''}</div>
+      </div>
+      <div class="sis-acciones gs-export"><button class="sis-btn" data-accion="excel-mes" ${res.proyectos.length ? '' : 'disabled'}>${ICO.excel}Excel</button><button class="sis-btn" data-accion="pdf-mes" ${res.proyectos.length ? '' : 'disabled'}>${ICO.pdf}PDF</button></div>
+      <div class="sis-dos gs-dos"><div>
+        <section class="sis-tarjeta"><h2>Por proyecto</h2>
+          ${res.proyectos.length ? `<div class="gs-tabla-caja"><table class="gs-tabla"><thead><tr><th>Proyecto</th><th class="num">Gastos</th><th class="num">Gastado</th><th class="num">Abonado</th><th class="num">${etiquetaPorCobrar(t.porCobrar)}</th></tr></thead>
+            <tbody>${res.proyectos.map(filaProy).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="num">${t.nGastos}</td><td class="num">${clp(t.gastado)}</td><td class="num">${clp(t.abonado)}</td><td class="num"><b>${clp(t.porCobrar)}</b></td></tr></tfoot></table></div>`
+            : vacio(`No hay gastos ni abonos en ${nombreMes(mes).toLowerCase()}.`)}
+        </section>
+        ${res.proyectos.filter(p => p.gastos.length).map(p => `<section class="sis-tarjeta"><details ${res.proyectos.length <= 3 ? 'open' : ''}><summary class="gs-resumen-det"><b>${esc(nomProy(p.proyectoId))}</b> <span class="sis-tenue">${plural(p.gastos.length, 'gasto', 'gastos')} · ${clp(p.gastado)}</span></summary>
+          <div class="sis-lista gs-lista">${p.gastos.map(g => filaGasto(g)).join('')}</div>
+          ${p.porCategoria.length > 1 ? `<div class="gs-cats-total">${p.porCategoria.map(([c, v]) => `<span>${esc(c)} <b>${clp(v)}</b></span>`).join('')}</div>` : ''}</details></section>`).join('')}
+      </div><aside>
+        <section class="sis-tarjeta"><h2>Abonos del mes <span class="sis-chip gris">${res.abonos.length}</span></h2>
+          <p class="sis-tenue">Dinero que te depositaron por un proyecto. Se descuenta de lo gastado en ese proyecto.</p>
+          ${res.abonos.length ? `<div class="sis-lista">${res.abonos.map(a => `<div class="sis-fila"><span class="sis-fila-txt"><b>${clp(a.monto)} · ${esc(nomProy(a.proyectoId))}</b><span class="sis-tenue">${fechaLegible(a.fecha)}${esRrhh && !personaDelMes() ? ` · ${esc(nomPers(a.personaId))}` : ''}${a.nota ? ` · ${esc(a.nota)}` : ''}</span></span>
+            ${a.rendicionId ? '' : `<button type="button" class="sis-btn chico" data-accion="quitar-abono" data-id="${esc(a.id)}">Quitar</button>`}</div>`).join('')}</div>` : vacio('Sin abonos este mes.')}
+          <h3 class="gs-sub">Registrar un abono</h3>
+          <form class="sis-form" data-form="abono">
+            ${esRrhh ? `<label class="sis-campo"><span>Persona</span><select name="personaId"><option value="">Elegir…</option>${st.personas.map(p => `<option value="${esc(p.id)}" ${p.id === st.personaMes ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>` : ''}
+            <label class="sis-campo"><span>Proyecto</span><select name="proyectoId">${proyOpciones.map(p => `<option value="${esc(p.id)}" ${p.id === defProy ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>
+            <div class="sis-par"><label class="sis-campo"><span>Monto (CLP)</span><input name="monto" class="gs-monto-in" inputmode="numeric" placeholder="$0" autocomplete="off"></label>
+              <label class="sis-campo"><span>Fecha</span><input type="date" name="fecha" value="${hoyISO()}" max="${hoyISO()}"></label></div>
+            <label class="sis-campo"><span>Nota (opcional)</span><input name="nota" placeholder="Ej.: transferencia 1 de 2"></label>
+            <div class="sis-acciones"><button class="sis-btn primario">Registrar abono</button></div>
+          </form></section>
+        ${res.personales.length ? `<section class="sis-tarjeta"><h2>Personales <span class="sis-chip gris">${res.personales.length}</span></h2><p class="sis-tenue">No se cobran: ${clp(t.personal)}.</p><div class="sis-lista gs-lista">${res.personales.map(g => filaGasto(g)).join('')}</div></section>` : ''}
+      </aside></div>`;
+  }
+
+  /** Estructura que usan el Excel y el PDF del mes (nombres ya resueltos). */
+  function datosMes() {
+    const res = resumenElegido(), pers = personaDelMes();
+    const g = x => ({ fecha: x.fecha, comercio: x.comercio, categoria: x.categoria, monto: x.monto, nota: x.nota, sinBoleta: x.sinBoleta, persona: nomPers(x.personaId), proyecto: nomProy(x.proyectoId) });
+    return {
+      mesTexto: nombreMes(res.mes), persona: pers ? nomPers(pers) : 'Todas las personas',
+      proyectos: res.proyectos.map(p => ({ nombre: nomProy(p.proyectoId), gastos: p.gastos.map(g), abonos: p.abonos.map(a => ({ fecha: a.fecha, monto: a.monto, nota: a.nota, persona: nomPers(a.personaId) })),
+        gastado: p.gastado, abonado: p.abonado, porCobrar: p.porCobrar, anterior: p.anterior, porCategoria: p.porCategoria })),
+      personales: res.personales.map(g),
+      abonos: res.abonos.map(a => ({ fecha: a.fecha, monto: a.monto, nota: a.nota, persona: nomPers(a.personaId), proyecto: nomProy(a.proyectoId) })),
+      totales: res.totales,
+    };
   }
 
   // ─────────── Datos para Excel y PDF ───────────
@@ -458,6 +542,22 @@ export function montarPantallas(contenedor, ctx) {
         await recargar();
         avisarConDeshacer('Rendición eliminada definitivamente');
       } else if (a === 'excel') { await descargarExcel(datosSalida(rendicion(st.id))); }
+      else if (a === 'excel-mes') { await descargarExcelMes(datosMes()); }
+      else if (a === 'pdf-mes') { const t0 = b.innerHTML; b.disabled = true; try { await descargarPdfMes(datosMes()); } finally { b.innerHTML = t0; b.disabled = false; } }
+      else if (a === 'mes-ir') { ir(`#/gastos/mes/${b.dataset.mes}`); }
+      else if (a === 'eliminar-fila') {
+        const id = b.dataset.id, g = st.d.gastos.find(x => x.id === id);
+        if (!g || !confirm(`¿Eliminar el gasto de ${clp(g.monto)}${g.comercio ? ` en ${g.comercio}` : ''} (${fechaLegible(g.fecha)})?\n\nPuedes deshacerlo unos segundos después.`)) return;
+        b.disabled = true;
+        await gastoAPapelera(id);
+        await recargar();
+        avisarConDeshacer('Gasto eliminado', async () => { await restaurarGasto(id); await recargar(); });
+      } else if (a === 'quitar-abono') {
+        const id = b.dataset.id;
+        await quitarDeposito(id);
+        await recargar();
+        avisarConDeshacer('Abono quitado', async () => { await restaurarDeposito(id); await recargar(); });
+      }
       else if (a === 'pdf') {
         const texto = b.innerHTML; b.disabled = true;
         try { await descargarPdf(datosSalida(rendicion(st.id)), { alAvanzar: (i, n) => { b.textContent = `Boletas ${i}/${n}…`; } }); }
@@ -466,8 +566,27 @@ export function montarPantallas(contenedor, ctx) {
     } catch (e) { console.error(e); avisarConDeshacer(e.message || String(e)); b.disabled = false; }
   });
 
+  // v0.28 · lee la foto en el equipo (sin enviarla a ningún lado) y llena lo que esté vacío; lo escrito a mano no se pisa.
+  function leerLaBoleta(raiz, archivo) {
+    const f = () => raiz.querySelector('form[data-form=gasto]');
+    const campo = n => f()?.elements[n];
+    pintarLectura(raiz.querySelector('[data-lectura]'), archivo, {
+      vacio: c => c === 'monto' ? !campo('monto')?.value : c === 'fecha' ? campo('fecha')?.value === hoyISO() : c === 'comercio' ? !campo('comercio')?.value : ![...(f()?.querySelectorAll('input[name=categoria]') || [])].some(r => r.checked),
+      aplicar: (c, v) => {
+        if (!f() || v == null) return;
+        if (c === 'monto') campo('monto').value = clp(v);
+        else if (c === 'fecha') campo('fecha').value = v > hoyISO() ? hoyISO() : v;
+        else if (c === 'comercio') { campo('comercio').value = v; const d = f().querySelector('details.gs-mas'); if (d) d.open = true; }
+        else if (c === 'categoria') { const r = [...f().querySelectorAll('input[name=categoria]')].find(x => x.value === v); if (r) r.checked = true; }
+        st.confirmarDup = false;
+      },
+    });
+  }
+
   raiz.addEventListener('change', async ev => {
     const t = ev.target;
+    if (t.matches('select[data-accion=mes-elegir]')) { ir(`#/gastos/mes/${t.value}`); return; }
+    if (t.matches('select[data-accion=persona-mes]')) { st.personaMes = t.value; escribirLS('gastos_persona_mes', t.value); render(); return; }
     if (t.matches('select[data-accion=proyecto]')) { escribirLS('gastos_proyecto', t.value); ir(`#/gastos/proyecto/${t.value}`); return; }
     if (t.matches('input[data-accion=observar]')) { t.checked ? st.obs.add(t.dataset.id) : st.obs.delete(t.dataset.id); const p = raiz.querySelector('form[data-form=devolver] .sis-tenue'); if (p) p.textContent = st.obs.size ? plural(st.obs.size, 'gasto marcado como observado', 'gastos marcados como observados') : 'Puedes marcar los gastos observados en la lista.'; return; }
     if (t.matches('input[name=boleta]') && t.files && t.files[0]) {
@@ -480,6 +599,7 @@ export function montarPantallas(contenedor, ctx) {
       lbl.insertAdjacentHTML('beforeend', st.archivo.type === 'application/pdf' ? `<span class="gs-pdf">${ICO.pdf}${esc(st.archivo.name)}</span>` : `<img src="${st.previa}" alt="Boleta">`);
       const sb = raiz.querySelector('input[name=sinBoleta]'); if (sb) sb.checked = false;
       raiz.querySelector('input[name=monto]')?.focus();
+      leerLaBoleta(raiz, st.archivo);
       return;
     }
     if (t.matches('input[name=monto], input[name=fecha], input[name=sinBoleta]')) st.confirmarDup = false;
@@ -503,7 +623,13 @@ export function montarPantallas(contenedor, ctx) {
       if (boton) boton.disabled = true;
       const tipo = form.dataset.form;
       if (tipo === 'gasto') await guardarFormGasto(form, boton && boton.value);
-      else if (tipo === 'devolver') {
+      else if (tipo === 'abono') {
+        const monto = leerMonto(fd.get('monto'));
+        const personaId = esRrhh ? fd.get('personaId') : ctx.personaId;
+        await registrarDeposito({ personaId, proyectoId: fd.get('proyectoId'), monto, fecha: fd.get('fecha') || hoyISO(), nota: String(fd.get('nota') || '').trim(), origen: esRrhh ? 'rrhh' : 'persona' });
+        avisarConDeshacer(`Abono de ${clp(monto)} registrado`);
+        await recargar();
+      } else if (tipo === 'devolver') {
         await devolverRendicion(rendicion(st.id), { motivo: fd.get('motivo'), observados: [...st.obs] });
         st.obs.clear();
         avisarConDeshacer('Rendición devuelta a la persona');

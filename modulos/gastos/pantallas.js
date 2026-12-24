@@ -571,12 +571,14 @@ export function montarPantallas(contenedor, ctx) {
     const f = () => raiz.querySelector('form[data-form=gasto]');
     const campo = n => f()?.elements[n];
     pintarLectura(raiz.querySelector('[data-lectura]'), archivo, {
+      ocultar: raiz.querySelector('label.gs-foto'),
+      cambiar: () => raiz.querySelector('input[name=boleta]')?.click(),
       vacio: c => c === 'monto' ? !campo('monto')?.value : c === 'fecha' ? campo('fecha')?.value === hoyISO() : c === 'comercio' ? !campo('comercio')?.value : ![...(f()?.querySelectorAll('input[name=categoria]') || [])].some(r => r.checked),
       aplicar: (c, v) => {
         if (!f() || v == null) return;
         if (c === 'monto') campo('monto').value = clp(v);
         else if (c === 'fecha') campo('fecha').value = v > hoyISO() ? hoyISO() : v;
-        else if (c === 'comercio') { campo('comercio').value = v; const d = f().querySelector('details.gs-mas'); if (d) d.open = true; }
+        else if (c === 'comercio' || c === 'nota') { campo(c).value = v; const d = f().querySelector('details.gs-mas'); if (d) d.open = true; }
         else if (c === 'categoria') { const r = [...f().querySelectorAll('input[name=categoria]')].find(x => x.value === v); if (r) r.checked = true; }
         st.confirmarDup = false;
       },

@@ -360,12 +360,14 @@ function gtLeerBoleta(f, hoja) {
   const $h = (s) => hoja.querySelector(s);
   SistemaConexion.pintarLectura($h("[data-lectura]"), f, {
     carpeta: "vendor/ocr/",
+    ocultar: $h(".gt-previa"),
+    cambiar: () => { const i = hoja.querySelector("input[type=file]"); if (i) i.click(); },
     vacio: (c) => c === "monto" ? !$h("#gtMonto").value : c === "fecha" ? $h("#gtFechaIn").value === gtHoy() : c === "comercio" ? !$h("#gtComercio").value : !GT.hoja.categoria,
     aplicar: (c, v) => {
       if (!GT.hoja || GT.hoja.el !== hoja || v == null) return;
       if (c === "monto") $h("#gtMonto").value = gtClp(v);
       else if (c === "fecha") { $h("#gtFechaIn").value = v > gtHoy() ? gtHoy() : v; GT.hoja.confirmarDup = false; }
-      else if (c === "comercio") { $h("#gtComercio").value = v; const d = $h(".gt-mas"); if (d) d.open = true; }
+      else if (c === "comercio" || c === "nota") { $h(c === "nota" ? "#gtNota" : "#gtComercio").value = v; const d = $h(".gt-mas"); if (d) d.open = true; }
       else if (c === "categoria") { const b = hoja.querySelector(`.gt-cat[data-cat="${v}"]`); if (b) b.click(); }
     },
   });

@@ -21,7 +21,7 @@
   --bg:#F1F0EB;
   --hoja:rgba(255,255,255,.88);                     /* tarjetas: casi opacas */
   --vidrio-1:rgba(255,255,255,.66);                 /* barras fijas: lateral, encabezado, barra del teléfono */
-  --vidrio-2:rgba(255,255,255,.78);                 /* menús y avisos que flotan */
+  --vidrio-2:rgba(255,255,255,.9);                 /* menús y avisos que flotan */
   --vidrio-3:rgba(255,255,255,.86);                 /* ventanas y paneles */
   --vidrio-borde:rgba(255,255,255,.7); --vidrio-linea:rgba(28,31,35,.09);
   --desenfoque-1:blur(20px) saturate(1.5); --desenfoque-2:blur(28px) saturate(1.6);

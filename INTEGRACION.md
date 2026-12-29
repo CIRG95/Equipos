@@ -1,4 +1,10 @@
-# INTEGRACION.md — Sistema v0.28
+# INTEGRACION.md — Sistema v0.29
+
+## v0.29 · capa de diseño
+- Solo CSS: `app/estilo-documento.css` (capa final, define los tokens `--e*`, `--t-*`, `--r-*`, `--vidrio-*`, `--luz-*`), `app/tema-oscuro-base.css` y normalización de números en los CSS de módulos con `herramientas/normalizar-diseno.mjs`.
+- Sin cambios en datos, nube ni en el paquete de conexión (sigue 1.10); Terreno 0.9.3 sin cambios.
+- Nuevos módulos o pantallas: usar los tokens (espacios múltiplos de 4/8, tamaños de la escala) y no valores sueltos.
+
 
 ## v0.28 · boletas que se leen solas
 - **Paquete de conexión 1.10** (cambia; copiar `paquete-conexion/sistema-conexion.js` a `terreno/js/`, hecho en esta versión; Terreno 0.9.3, caché `terreno-topo-v55-0.9.3`). Agrega `SistemaConexion.leerBoleta(archivo, {carpeta})` y `SistemaConexion.pintarLectura(zona, archivo, {aplicar, vacio, carpeta})`.

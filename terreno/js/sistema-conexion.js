@@ -623,10 +623,10 @@ var SistemaConexion = (() => {
       return res;
     }
     const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-    const CAMPOS = "files(id,name,mimeType,modifiedTime,parents)";
+    const CAMPOS2 = "files(id,name,mimeType,modifiedTime,parents)";
     const extra = "&supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=1000";
     async function buscar(q) {
-      const r = await pedir2(`/drive/v3/files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent(CAMPOS)}${extra}`);
+      const r = await pedir2(`/drive/v3/files?q=${encodeURIComponent(q)}&fields=${encodeURIComponent(CAMPOS2)}${extra}`);
       return (await r.json()).files || [];
     }
     async function datosCarpeta(id) {
@@ -2590,6 +2590,7 @@ Content-Type: ${mime}\r
     c.height = H;
     const x = c.getContext("2d");
     x.drawImage(bmp, 0, 0, W, H);
+    const vista = c.toDataURL("image/jpeg", 0.78);
     const id = x.getImageData(0, 0, W, H), d = id.data, hist = new Uint32Array(256);
     for (let i = 0; i < d.length; i += 4) {
       const g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1e3 | 0;
@@ -2623,7 +2624,7 @@ Content-Type: ${mime}\r
       d[i] = d[i + 1] = d[i + 2] = g;
     }
     x.putImageData(id, 0, 0);
-    return c;
+    return { lienzo: c, vista, W, H };
   }
   var trabajador = null;
   var base = "";
@@ -2663,7 +2664,56 @@ Content-Type: ${mime}\r
     });
     return trabajador;
   }
-  var lineasDe = (data) => (data.lines || []).map((l) => (l.text || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+  function palabrasDe(data) {
+    const palabras = [];
+    (data.lines || []).forEach((ln) => (ln.words || []).forEach((w) => {
+      const t = (w.text || "").trim();
+      if (t && w.bbox) palabras.push({ text: t, x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1, conf: w.confidence });
+    }));
+    const orden = palabras.map((_, i) => i).sort((a, b) => palabras[a].y0 + palabras[a].y1 - (palabras[b].y0 + palabras[b].y1));
+    const grupos = [];
+    let cur = null;
+    for (const i of orden) {
+      const w = palabras[i], cy = (w.y0 + w.y1) / 2, h = w.y1 - w.y0;
+      if (cur && Math.abs(cy - cur.cy) < Math.max(h, cur.h) * 0.6) {
+        cur.ids.push(i);
+        cur.cy = (cur.cy * (cur.ids.length - 1) + cy) / cur.ids.length;
+        cur.h = Math.max(cur.h, h);
+      } else {
+        cur = { ids: [i], cy, h };
+        grupos.push(cur);
+      }
+    }
+    const lineas = grupos.map((g) => {
+      g.ids.sort((a, b) => palabras[a].x0 - palabras[b].x0);
+      return g.ids;
+    });
+    return { palabras, lineas };
+  }
+  var buenas = (pal) => pal.filter((w) => w.conf > 70 && /[A-Za-z0-9]{3,}/.test(w.text)).length;
+  var textoLinea = (pal, ids) => ids.map((i) => pal[i].text).join(" ");
+  function marcasIniciales(pal, lineasIdx, r) {
+    const sel = { monto: [], fecha: [], comercio: [], nota: [] };
+    if (r.monto != null) {
+      let mejor = null;
+      lineasIdx.forEach((ids) => ids.forEach((i) => {
+        if (importesEn(pal[i].text).includes(r.monto) && montoDeTexto(pal[i].text) === r.monto) {
+          const total = /otal|monto|pagar/i.test(textoLinea(pal, ids));
+          if (!mejor || total || !mejor.total) mejor = { i, total };
+        }
+      }));
+      if (mejor) sel.monto = [mejor.i];
+    }
+    if (r.fecha) {
+      const i = pal.findIndex((w) => fechaDeTexto(w.text) === r.fecha);
+      if (i >= 0) sel.fecha = [i];
+    }
+    if (r.comercio) {
+      const ids = lineasIdx.find((l) => textoLinea(pal, l).trim().slice(0, 60) === r.comercio);
+      if (ids) sel.comercio = ids.slice();
+    }
+    return sel;
+  }
   async function leerBoleta(archivo, { carpeta = "vendor/ocr/", onProgreso = null } = {}) {
     progreso = (m) => {
       if (!onProgreso) return;
@@ -2671,27 +2721,46 @@ Content-Type: ${mime}\r
       else if (/loading|initializ/.test(m.status || "")) onProgreso("Preparando el lector (solo la primera vez)…", m.progress || 0);
     };
     if (onProgreso) onProgreso("Preparando la foto…", null);
-    const lienzo = await prepararFoto(archivo);
+    const { lienzo, vista, W, H } = await prepararFoto(archivo);
     const w = await obtenerTrabajador(carpeta);
-    let lineas = lineasDe((await w.recognize(lienzo)).data);
-    let r = interpretarBoleta(lineas);
+    let { palabras, lineas } = palabrasDe((await w.recognize(lienzo)).data);
+    let r = interpretarBoleta(lineas.map((l) => textoLinea(palabras, l)));
     if (r.monto == null) {
       if (onProgreso) onProgreso("Probando otra forma de leer…", 0.5);
       await w.setParameters({ tessedit_pageseg_mode: "11" });
-      const r2 = interpretarBoleta(lineasDe((await w.recognize(lienzo)).data));
+      const d2 = palabrasDe((await w.recognize(lienzo)).data);
       await w.setParameters({ tessedit_pageseg_mode: "6" });
-      if (r2.monto != null || r2.lineas.length > r.lineas.length) r = r2;
+      const r2 = interpretarBoleta(d2.lineas.map((l) => textoLinea(d2.palabras, l)));
+      if (r2.monto != null || buenas(d2.palabras) > buenas(palabras)) {
+        r = r2;
+        palabras = d2.palabras;
+        lineas = d2.lineas;
+      }
     }
     if (onProgreso) onProgreso("", null);
-    return r;
+    return { ...r, palabras, lineasIdx: lineas, W, H, vista, sel: marcasIniciales(palabras, lineas, r) };
   }
   var ESTILO = `.lb-lect{margin:.5rem 0;padding:.6rem .7rem;border:1px solid rgba(127,127,127,.35);border-radius:10px;font-size:.9rem;line-height:1.35}
-.lb-lect b{font-weight:600}.lb-lect .lb-est{margin:0}.lb-lect details{margin-top:.4rem}.lb-lect summary{cursor:pointer;opacity:.8}
-.lb-lin{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;padding:.25rem 0;border-top:1px solid rgba(127,127,127,.2)}
-.lb-lin span{flex:1 1 12rem;min-width:0;overflow-wrap:anywhere}
-.lb-lin button{font:inherit;font-size:.8rem;padding:.2rem .55rem;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;opacity:.85}
-.lb-lin button:active{opacity:1}`;
-  async function pintarLectura(zona, archivo, { aplicar, vacio: vacio2 = () => true, carpeta = "vendor/ocr/", leer: leer2 = leerBoleta } = {}) {
+.lb-lect p{margin:.15rem 0}.lb-ayuda{opacity:.75;font-size:.85rem}
+.lb-seg{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}
+.lb-seg button{font:inherit;font-size:.85rem;font-weight:600;display:flex;gap:.4rem;align-items:center;padding:.3rem .7rem;border-radius:999px;border:1px solid rgba(127,127,127,.5);background:transparent;color:inherit;cursor:pointer}
+.lb-seg button i{width:.6rem;height:.6rem;border-radius:50%;display:inline-block}
+.lb-seg button.on{border-width:2px;background:rgba(127,127,127,.14)}
+.lb-foto{position:relative;overflow:auto;max-height:62vh;border:1px solid rgba(127,127,127,.35);border-radius:10px;background:rgba(127,127,127,.06)}
+.lb-stage{position:relative;width:100%}
+.lb-stage img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.lb-w{position:absolute;margin:0;padding:0;border:1px solid transparent;border-radius:3px;background:transparent;cursor:pointer;min-width:6px;min-height:6px}
+.lb-foto.rec .lb-w{border-color:rgba(31,78,121,.4)}
+.lb-w.s-monto{background:rgba(31,150,90,.38);border-color:#1f8f5a}
+.lb-w.s-fecha{background:rgba(40,110,200,.38);border-color:#286ec8}
+.lb-w.s-comercio{background:rgba(150,70,190,.36);border-color:#9646be}
+.lb-w.s-nota{background:rgba(210,140,0,.38);border-color:#d28c00}
+.lb-tools{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin-top:.5rem;font-size:.85rem}
+.lb-tools button{font:inherit;padding:.2rem .65rem;border-radius:8px;border:1px solid rgba(127,127,127,.5);background:transparent;color:inherit;cursor:pointer}
+.lb-tools label{margin-left:auto;display:flex;gap:.35rem;align-items:center;cursor:pointer}`;
+  var CAMPOS = { monto: ["Monto", false, "#1f8f5a"], fecha: ["Fecha", false, "#286ec8"], comercio: ["Comercio", true, "#9646be"], nota: ["Nota", true, "#d28c00"] };
+  async function pintarLectura(zona, archivo, { aplicar, vacio: vacio2 = () => true, ocultar = null, cambiar = null, carpeta = "vendor/ocr/", leer: leer2 = leerBoleta } = {}) {
+    var _a, _b, _c;
     if (!zona) return null;
     if (!document.getElementById("lb-estilo")) {
       const s = document.createElement("style");
@@ -2701,21 +2770,22 @@ Content-Type: ${mime}\r
     }
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     zona.innerHTML = "";
+    if (ocultar) ocultar.hidden = false;
     if (!archivo || !/^image\//.test(archivo.type || "")) return null;
     const marca = Symbol("lectura");
     zona._lectura = marca;
-    const pintar = (txt) => {
+    const mensaje = (txt) => {
       if (zona._lectura === marca) zona.innerHTML = `<div class="lb-lect"><p class="lb-est" role="status">${esc(txt)}</p></div>`;
     };
-    pintar("Leyendo la boleta… (la primera vez demora un poco más)");
+    mensaje("Leyendo la boleta… (la primera vez demora un poco más)");
     let r;
     try {
       r = await leer2(archivo, { carpeta, onProgreso: (t) => {
-        if (t) pintar(t);
+        if (t) mensaje(t);
       } });
     } catch (e) {
       console.warn("Lectura de boleta:", e);
-      pintar("No pude leer la boleta. Escribe los datos a mano.");
+      mensaje("No pude leer la boleta. Escribe los datos a mano.");
       return null;
     }
     if (zona._lectura !== marca) return r;
@@ -2736,16 +2806,91 @@ Content-Type: ${mime}\r
       aplicar("categoria", r.categoria);
       puestos.push("categoría");
     }
-    const resumen2 = puestos.length ? `Leí de la boleta: ${puestos.join(", ")}. Revísalo antes de guardar.` : r.lineas.length ? "Leí texto pero no pude estar seguro de los datos. Toca una línea para usarla." : "No encontré texto en la foto. Escribe los datos a mano.";
-    const filas = r.lineas.slice(0, 40).map((l, i) => `<div class="lb-lin"><span>${esc(l)}</span>${montoDeTexto(l) ? `<button type="button" data-i="${i}" data-c="monto">Monto</button>` : ""}${fechaDeTexto(l) ? `<button type="button" data-i="${i}" data-c="fecha">Fecha</button>` : ""}<button type="button" data-i="${i}" data-c="comercio">Comercio</button></div>`).join("");
-    zona.innerHTML = `<div class="lb-lect"><p class="lb-est" role="status">${esc(resumen2)}</p>${filas ? `<details><summary>Ver el texto leído y elegir</summary>${filas}</details>` : ""}</div>`;
-    zona.querySelectorAll(".lb-lin button").forEach((b) => b.addEventListener("click", () => {
-      const l = r.lineas[+b.dataset.i], c = b.dataset.c;
-      if (c === "monto") aplicar("monto", montoDeTexto(l));
-      else if (c === "fecha") aplicar("fecha", fechaDeTexto(l));
-      else aplicar("comercio", l.slice(0, 60));
-      b.style.opacity = ".4";
-    }));
+    const resumen2 = puestos.length ? `Leí de la boleta: ${puestos.join(", ")}. Revísalo antes de guardar.` : r.palabras && r.palabras.length ? "Leí texto pero no pude estar seguro de los datos. Elígelos tocando la foto." : "No encontré texto en la foto. Escribe los datos a mano.";
+    if (!r.palabras || !r.palabras.length || !r.vista) {
+      mensaje(resumen2);
+      return r;
+    }
+    const sel = { monto: [...((_a = r.sel) == null ? void 0 : _a.monto) || []], fecha: [...((_b = r.sel) == null ? void 0 : _b.fecha) || []], comercio: [...((_c = r.sel) == null ? void 0 : _c.comercio) || []], nota: [] };
+    let activo2 = "monto", zoom = 1;
+    zona.innerHTML = `<div class="lb-lect"><p class="lb-est" role="status">${esc(resumen2)}</p>
+    <p class="lb-ayuda">Elige qué quieres llenar y toca las palabras de la foto. Si las letras son chicas, acerca con +.</p>
+    <div class="lb-seg">${Object.entries(CAMPOS).map(([k, [n, , c]]) => `<button type="button" data-f="${k}"><i style="background:${c}"></i>${n}</button>`).join("")}</div>
+    <div class="lb-foto rec"><div class="lb-stage"><img alt="Boleta" src="${r.vista}"></div></div>
+    <div class="lb-tools"><button type="button" data-z="-" aria-label="Alejar">−</button><button type="button" data-z="+" aria-label="Acercar">+</button><span data-zt>100%</span>${cambiar ? '<button type="button" data-cambiar>Cambiar foto</button>' : ""}<label><input type="checkbox" checked data-rec> Ver recuadros</label></div></div>`;
+    if (ocultar) ocultar.hidden = true;
+    const stage = zona.querySelector(".lb-stage"), foto = zona.querySelector(".lb-foto");
+    const frag = document.createDocumentFragment();
+    r.palabras.forEach((w, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "lb-w";
+      b.dataset.i = i;
+      b.title = w.text;
+      b.setAttribute("aria-label", w.text);
+      b.style.left = w.x0 / r.W * 100 + "%";
+      b.style.top = w.y0 / r.H * 100 + "%";
+      b.style.width = (w.x1 - w.x0) / r.W * 100 + "%";
+      b.style.height = (w.y1 - w.y0) / r.H * 100 + "%";
+      frag.appendChild(b);
+    });
+    stage.appendChild(frag);
+    const nodos = stage.querySelectorAll(".lb-w");
+    const pintarSel = () => {
+      nodos.forEach((n) => {
+        n.className = "lb-w";
+      });
+      for (const k of Object.keys(sel)) sel[k].forEach((i) => {
+        if (nodos[i]) nodos[i].className = `lb-w s-${k}`;
+      });
+      zona.querySelectorAll(".lb-seg button").forEach((b) => b.classList.toggle("on", b.dataset.f === activo2));
+    };
+    const llenar = (k) => {
+      const txt = [...sel[k]].sort((a, b) => a - b).map((i) => r.palabras[i].text).join(" ");
+      if (!sel[k].length) return;
+      if (k === "monto") {
+        const n = montoDeTexto(txt);
+        if (n) aplicar("monto", n);
+      } else if (k === "fecha") {
+        const f = fechaDeTexto(txt);
+        if (f) aplicar("fecha", f);
+      } else aplicar(k, txt.slice(0, k === "comercio" ? 60 : 200));
+    };
+    stage.addEventListener("click", (ev) => {
+      const b = ev.target.closest(".lb-w");
+      if (!b) return;
+      const i = +b.dataset.i, cur = sel[activo2], pos = cur.indexOf(i);
+      for (const o of Object.keys(sel)) if (o !== activo2) {
+        const p = sel[o].indexOf(i);
+        if (p >= 0) sel[o].splice(p, 1);
+      }
+      if (pos >= 0) cur.splice(pos, 1);
+      else if (CAMPOS[activo2][1]) cur.push(i);
+      else sel[activo2] = [i];
+      llenar(activo2);
+      pintarSel();
+    });
+    zona.querySelector(".lb-seg").addEventListener("click", (ev) => {
+      const b = ev.target.closest("button");
+      if (b) {
+        activo2 = b.dataset.f;
+        pintarSel();
+      }
+    });
+    const aplicarZoom = () => {
+      stage.style.width = zoom * 100 + "%";
+      zona.querySelector("[data-zt]").textContent = Math.round(zoom * 100) + "%";
+    };
+    zona.querySelector(".lb-tools").addEventListener("click", (ev) => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      if (b.dataset.z) {
+        zoom = Math.max(1, Math.min(4, zoom + (b.dataset.z === "+" ? 0.5 : -0.5)));
+        aplicarZoom();
+      } else if (b.hasAttribute("data-cambiar") && cambiar) cambiar();
+    });
+    zona.querySelector("[data-rec]").addEventListener("change", (ev) => foto.classList.toggle("rec", ev.target.checked));
+    pintarSel();
     return r;
   }
 

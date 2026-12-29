@@ -1,75 +1,228 @@
-/* app/estilo-documento.css — v0.22 «Estilo documento».
-   Capa final (se carga después de todos los CSS): lleva a toda la app el estilo de la ficha de monografía:
-   fondo beige con hojas blancas, esquinas casi rectas, bordes finos y bloques con banda de título en el color
-   de marca. Solo pisa aspecto (colores, bordes, radios); no cambia estructura ni comportamiento.
-   Para volver al estilo anterior basta quitar el <link> de index.html y la entrada de sw.js. */
+/* app/estilo-documento.css — v0.29 «Capa de diseño» (antes «Estilo documento», v0.22).
+   Capa final (se carga después de todos los CSS). Solo pisa aspecto; no cambia estructura ni comportamiento.
+   Cinco ideas, en este orden de lectura:
+     1. Jerarquía visual: un solo foco por pantalla (título grande, acción principal llena, lo demás baja de tono).
+     2. Cuadrícula de 8: todo espacio, alto y radio sale de los pasos --e1…--e7 y --r-*.
+     3. Escala tipográfica: 12 · 14 · 16 · 20 · 24 · 32 · 40, cada tamaño con su interlínea en la cuadrícula.
+     4. Vidrio en capas: barra lateral, encabezado, barra del teléfono, menús, ventanas y avisos son vidrio (translúcido + desenfoque);
+        las tarjetas son hojas casi opacas sobre el fondo, para que el texto siempre se lea.
+     5. Luz ambiental: dos manchas de luz fijas detrás de todo (del color de marca y una cálida), que el vidrio deja ver.
+   Para volver al estilo anterior: restaurar este archivo desde la versión 0.28. Los valores del modo oscuro van en tema-oscuro-base.css. */
 
 :root{
-  --bg:#E9E6DD; --line:#C9C4B8; --borde:#D6D2C6; --borde-suave:#E6E2D8;
-  --radius:3px; --soft:none;
+  /* 2 · Cuadrícula de 8 (con medio paso de 4) */
+  --e1:4px; --e2:8px; --e3:16px; --e4:24px; --e5:32px; --e6:48px; --e7:64px;
+  /* 3 · Escala tipográfica (tamaño / interlínea) */
+  --t-xs:12px; --l-xs:16px;  --t-sm:14px; --l-sm:20px;  --t-md:16px; --l-md:24px;
+  --t-lg:20px; --l-lg:28px;  --t-xl:24px; --l-xl:32px;  --t-2xl:32px; --l-2xl:40px;  --t-3xl:40px; --l-3xl:48px;
+  /* Radios */
+  --r-s:4px; --r-m:8px; --r-l:12px; --r-xl:16px; --radius:12px; --soft:none;
+  /* 1 · Capas de superficie (de atrás hacia adelante) y 4 · vidrio */
+  --bg:#F1F0EB;
+  --hoja:rgba(255,255,255,.88);                     /* tarjetas: casi opacas */
+  --vidrio-1:rgba(255,255,255,.66);                 /* barras fijas: lateral, encabezado, barra del teléfono */
+  --vidrio-2:rgba(255,255,255,.78);                 /* menús y avisos que flotan */
+  --vidrio-3:rgba(255,255,255,.86);                 /* ventanas y paneles */
+  --vidrio-borde:rgba(255,255,255,.7); --vidrio-linea:rgba(28,31,35,.09);
+  --desenfoque-1:blur(20px) saturate(1.5); --desenfoque-2:blur(28px) saturate(1.6);
+  --brillo:inset 0 1px 0 rgba(255,255,255,.85);     /* borde de luz arriba de cada capa */
+  --sombra-1:0 1px 2px rgba(28,40,44,.06), 0 1px 1px rgba(28,40,44,.04);
+  --sombra-2:0 4px 16px rgba(28,40,44,.08), 0 1px 3px rgba(28,40,44,.06);
+  --sombra-3:0 16px 48px rgba(28,40,44,.18), 0 4px 12px rgba(28,40,44,.08);
+  --foco:0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--marca) 70%, #FFFFFF);
+  /* 5 · Luz ambiental */
+  --luz-marca:color-mix(in srgb, var(--marca) 32%, transparent);
+  --luz-marca-2:color-mix(in srgb, var(--marca) 14%, transparent);
+  --luz-calida:rgba(255,190,120,.26);
+  --line:#CFCBC0; --borde:#E0DDD3; --borde-suave:#EBE8E0;
   --papel:#FFFFFF; --banda:var(--marca); --banda-tinta:#FFFFFF;
+  --sis-sup:#FFFFFF;
+}
+@supports not (backdrop-filter:blur(1px)){
+  :root{--vidrio-1:rgba(255,255,255,.96); --vidrio-2:rgba(255,255,255,.98); --vidrio-3:#FFFFFF;}
+}
+@media (prefers-reduced-transparency:reduce){
+  :root{--vidrio-1:rgba(255,255,255,.98); --vidrio-2:#FFFFFF; --vidrio-3:#FFFFFF; --desenfoque-1:none; --desenfoque-2:none;}
 }
 
-/* ---------- Hojas: tarjetas con banda de título ---------- */
-.sis-tarjeta, .sis-form fieldset, .sis-kpi, .sis-proy, .sis-notas, .vu-detalles, .sg-kpi, .sg-tabla-caja, .gs-kpi, .np-caja{
-  border-color:var(--line); border-radius:var(--radius); box-shadow:none;
+/* ================= 5 · Luz ambiental ================= */
+html{background:var(--bg);}
+body{position:relative; isolation:isolate; background:transparent; font-size:var(--t-md); line-height:var(--l-md);}
+body::before{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(70vmax 55vmax at 6% -12%, var(--luz-marca), transparent 62%),
+    radial-gradient(55vmax 45vmax at 104% 4%, var(--luz-calida), transparent 58%),
+    radial-gradient(70vmax 55vmax at 92% 112%, var(--luz-marca-2), transparent 62%),
+    var(--bg);
 }
+
+/* ================= 3 · Escala tipográfica y 1 · Jerarquía ================= */
+.sis-vista h1{font-size:var(--t-xl); line-height:var(--l-xl); font-weight:700; letter-spacing:-.015em; margin:var(--e1) 0 var(--e1);}
+body[data-modo="pc"] .sis-vista h1{font-size:var(--t-2xl); line-height:var(--l-2xl); letter-spacing:-.02em;}
+.sis-vista h2{font-size:var(--t-md); line-height:var(--l-md); font-weight:600; letter-spacing:-.005em; margin:0 0 var(--e2);}
+.sis-vista h3{font-size:var(--t-md); line-height:var(--l-md); font-weight:600; margin:0 0 var(--e1);}
+.sis-saludo{margin-bottom:var(--e4);}
+.sis-saludo .sis-tenue, .sis-saludo > p{font-size:var(--t-md); line-height:var(--l-md); color:var(--muted);}
+.sis-tenue, .sis-meta, .sis-miga{font-size:var(--t-sm); line-height:var(--l-sm);}
+.sis-sub, .sis-lateral .sis-menu-grupo, .sis-dato span, .sis-kpi span{font-size:var(--t-xs); line-height:var(--l-xs); font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);}
+.sis-dato span, .sis-kpi span{text-transform:none; letter-spacing:.01em; font-weight:500;}
+.sis-kpi b{font-size:var(--t-2xl); line-height:var(--l-2xl); font-weight:700; letter-spacing:-.02em; font-variant-numeric:tabular-nums;}
+.sis-kpi b small{font-size:var(--t-sm); line-height:var(--l-sm);}
+.sis-miga{margin-bottom:var(--e1);}
+.sis-fila-txt b, .sis-proy b, .sis-grupo-cab{font-weight:600;}
+.sis-fila-txt .sis-tenue, .sis-proy .sis-tenue{color:var(--muted);}
+code, .sis-codigo, .np-enlace input{font-variant-numeric:tabular-nums;}
+
+/* ================= Hojas (tarjetas): sin banda; el título manda ================= */
+.sis-tarjeta, .sis-form fieldset, .sis-kpi, .sis-proy, .sis-notas, .vu-detalles, .sg-kpi, .sg-tabla-caja, .gs-kpi, .np-caja{
+  background:var(--hoja); border:1px solid var(--vidrio-linea); border-radius:var(--r-l);
+  box-shadow:var(--brillo), var(--sombra-1);
+}
+.sis-tarjeta{padding:var(--e3); margin-bottom:var(--e3); transition:box-shadow .2s ease, border-color .2s ease, transform .2s ease;}
+.sis-tarjeta:hover{box-shadow:var(--brillo), var(--sombra-2);}
 .sis-tarjeta > h2:first-child,
 .sis-tarjeta > .sis-cab:first-child{
-  margin:-16px -16px 14px; padding:8px 16px; background:var(--banda); color:var(--banda-tinta);
-  font-size:13px; font-weight:600; letter-spacing:.01em;
+  margin:calc(var(--e3) * -1) calc(var(--e3) * -1) var(--e3); padding:var(--e2) var(--e3); background:transparent; color:var(--ink);
+  border-bottom:1px solid var(--vidrio-linea); min-height:var(--e6); display:flex; align-items:center; letter-spacing:-.005em;
 }
-.sis-tarjeta > .sis-cab:first-child h2{color:var(--banda-tinta); font-size:13px; font-weight:600; margin:0;}
-.sis-tarjeta > .sis-cab:first-child{align-items:center;}
-.sis-tarjeta > .sis-cab:first-child .sis-btn{min-height:30px; padding:3px 10px; font-size:12.5px;}
-.sis-tarjeta > h2:first-child svg, .sis-vista .sis-tarjeta > .sis-cab:first-child h2 svg{width:16px; height:16px;}
-.sis-aviso > h2:first-child{background:#8A3410; color:#fff;}
-.sis-pronto > h2:first-child{background:#6B7078; color:#fff;}
-.sis-destacada{border-color:var(--marca);}
-.sis-form legend{background:var(--banda); color:var(--banda-tinta); font-size:12.5px; padding:3px 10px; border-radius:2px;}
-.sis-aviso{background:#FFF8F3; border-color:#E3B995;}
-.sis-pronto{background:#F3F1EB; border-style:solid;}
+.sis-tarjeta > .sis-cab:first-child{justify-content:space-between;}
+.sis-tarjeta > .sis-cab:first-child h2, .sis-tarjeta > h2:first-child{color:var(--ink); font-size:var(--t-md); line-height:var(--l-md); font-weight:600; margin-bottom:0;}
+.sis-tarjeta > .sis-cab:first-child h2{margin:0; border:0; padding:0; min-height:0;}
+.sis-tarjeta > .sis-cab:first-child .sis-btn{min-height:var(--e5); padding:0 var(--e2); font-size:var(--t-sm);}
+.sis-tarjeta > h2:first-child svg, .sis-vista .sis-tarjeta > .sis-cab:first-child h2 svg{width:var(--e3); height:var(--e3); color:var(--marca);}
+.sis-aviso > h2:first-child{background:transparent; color:#8A3410;}
+.sis-pronto > h2:first-child{background:transparent; color:var(--muted);}
+.sis-aviso{background:rgba(255,244,236,.9); border-color:rgba(214,138,84,.45);}
+.sis-pronto{background:rgba(255,255,255,.5); border-style:dashed; box-shadow:none;}
+/* el foco de la pantalla: «Lo primero de hoy» y las tarjetas destacadas llevan un borde de luz y más sombra */
+.sis-destacada{
+  border-color:color-mix(in srgb, var(--marca) 55%, transparent); padding:var(--e4);
+  background:linear-gradient(135deg, color-mix(in srgb, var(--marca) 8%, var(--hoja)), var(--hoja) 55%);
+  box-shadow:var(--brillo), var(--sombra-2), 0 0 0 4px color-mix(in srgb, var(--marca) 8%, transparent);
+}
+.sis-destacada h2, .sis-destacada h3{font-size:var(--t-lg); line-height:var(--l-lg); letter-spacing:-.01em;}
+.sis-form legend{background:transparent; color:var(--muted); font-size:var(--t-xs); line-height:var(--l-xs); font-weight:600; letter-spacing:.06em; text-transform:uppercase; padding:0 var(--e1);}
 
-/* ---------- Datos en cuadrícula con filas finas (como Coordenadas / Medición de la ficha) ---------- */
-.sis-datos, .mn-datos{gap:0 !important; border-top:1px solid var(--borde); border-left:1px solid var(--borde);}
-.sis-dato, .mn-datos > *{padding:7px 10px; border-right:1px solid var(--borde); border-bottom:1px solid var(--borde); background:var(--papel);}
-.sis-dato span{font-size:11.5px; text-transform:none;}
+/* «Lo primero de hoy»: el foco de Inicio */
+.ini-principal{padding:var(--e4); gap:var(--e4); border-left-width:4px; --nivel:var(--marca);
+  background:linear-gradient(120deg, color-mix(in srgb, var(--nivel) 10%, var(--hoja)), var(--hoja) 58%);
+  box-shadow:var(--brillo), var(--sombra-2), 0 0 32px color-mix(in srgb, var(--nivel) 14%, transparent);}
+.ini-principal.rojo{--nivel:#C0392B;} .ini-principal.ambar{--nivel:#D4900D;} .ini-principal.verde{--nivel:#2E8B57;}
+.ini-principal small{font-size:var(--t-xs); line-height:var(--l-xs); letter-spacing:.08em; color:var(--nivel); filter:saturate(1.1);}
+.ini-principal h2{font-size:var(--t-lg); line-height:var(--l-lg); font-weight:700; letter-spacing:-.01em; margin:var(--e1) 0;}
+.ini-principal p{font-size:var(--t-md); line-height:var(--l-md); color:var(--muted);}
+.sis-btn.grande{min-height:var(--e6); padding:0 var(--e4); font-size:var(--t-md);}
 
-/* ---------- Títulos y listas ---------- */
-.sis-vista h1{letter-spacing:0;}
-.sis-sub{color:#4B5057;}
-.sis-fila{border-top-color:var(--borde-suave);}
-.sis-grupo + .sis-grupo{border-top-color:var(--borde-suave);}
+/* Datos en cuadrícula */
+.sis-datos, .mn-datos{gap:0 !important; border:1px solid var(--vidrio-linea); border-radius:var(--r-m); overflow:hidden; background:var(--vidrio-linea);}
+.sis-dato, .mn-datos > *{padding:var(--e2) var(--e3); border:0; background:var(--hoja); margin:0 1px 1px 0;}
+.sis-dato span{font-size:var(--t-xs);}
 
-/* ---------- Botones, campos y etiquetas: esquinas rectas ---------- */
-.sis-btn, .np-btn, .redondo, .pill, button.pill, .sis-cat, .sis-detalle, .sis-detalle-texto, .sis-error, .np-msg, .np-aviso{border-radius:var(--radius);}
-.sis-btn{border-color:var(--line);}
-.sis-btn.primario{background:var(--marca); border-color:var(--marca);}
-.sis-campo input:not([type=checkbox]):not([type=radio]), .sis-campo select, .sis-campo textarea, .sis-form-linea input,
-dialog.nube-panel input:not([type=checkbox]){border-radius:var(--radius); border-color:var(--line);}
-.sis-opcion, .sis-color, .sis-chip{border-radius:var(--radius);}
-.sis-chip{font-weight:600; padding:2px 8px;}
-.pill{background:#F1EFE8;}
-.sis-logo{border-radius:var(--radius);}
-.sis-tip, .sis-aviso-flotante{border-radius:var(--radius);}
+/* Listas */
+.sis-fila{border-top-color:var(--vidrio-linea); padding:var(--e2) var(--e1); min-height:var(--e6); border-radius:var(--r-m);}
+a.sis-fila{transition:background .15s ease;}
+a.sis-fila:hover{background:color-mix(in srgb, var(--marca) 7%, transparent);}
+.sis-grupo + .sis-grupo{border-top-color:var(--vidrio-linea);}
 
-/* ---------- Encabezado y barras ---------- */
-.sis-header{border-bottom:1px solid var(--line);}
-.sis-menu{border-top-color:var(--line);}
-.sis-menu.abierto .sis-menu-extra{border-radius:var(--radius);}
-.sis-menu.abierto .sis-menu-extra .sis-menu-item{border-radius:var(--radius);}
-.mod-equipos .eq-nav, body[data-modo="pc"] .mod-equipos .eq-nav{background:#DDD9CE; border-radius:var(--radius);}
-.mod-equipos .eq-pestana, body[data-modo="pc"] .mod-equipos .eq-pestana{border-radius:2px;}
+/* ================= Botones y campos: una sola acción llena por zona ================= */
+.sis-btn, .np-btn{border-radius:var(--r-m); border-color:var(--line); background:var(--hoja); box-shadow:var(--brillo), var(--sombra-1); min-height:var(--e6); padding:0 var(--e3); transition:box-shadow .15s ease, transform .1s ease, border-color .15s ease, background .15s ease;}
+.sis-btn:hover, .np-btn:hover{border-color:color-mix(in srgb, var(--marca) 45%, var(--line)); box-shadow:var(--brillo), var(--sombra-2);}
+.sis-btn:active, .np-btn:active{transform:translateY(1px); box-shadow:var(--sombra-1);}
+.sis-btn.primario, .np-btn.primario{
+  background:linear-gradient(180deg, color-mix(in srgb, var(--marca) 88%, #FFFFFF), var(--marca)); border-color:color-mix(in srgb, var(--marca) 85%, #000000); color:#FFFFFF;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 6px 16px color-mix(in srgb, var(--marca) 32%, transparent), var(--sombra-1);
+}
+.sis-btn.primario:hover, .np-btn.primario:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 8px 24px color-mix(in srgb, var(--marca) 42%, transparent), var(--sombra-1);}
+.sis-btn.chico, .np-btn.chico{min-height:var(--e5); padding:0 var(--e2); font-size:var(--t-sm); line-height:var(--l-sm);}
+.sis-btn.peligro{background:transparent; box-shadow:none;}
+.sis-campo > span{font-size:var(--t-sm); line-height:var(--l-sm); font-weight:500; color:var(--muted); margin-bottom:var(--e1);}
+.sis-campo input:not([type=checkbox]):not([type=radio]), .sis-campo select, .sis-campo textarea, .sis-form-linea input, dialog.nube-panel input:not([type=checkbox]){
+  min-height:var(--e6); border-radius:var(--r-m); border-color:var(--line); background:rgba(255,255,255,.9); box-shadow:inset 0 1px 2px rgba(28,40,44,.06);
+  transition:border-color .15s ease, box-shadow .15s ease; font-size:var(--t-md);
+}
+.sis-campo input:focus, .sis-campo select:focus, .sis-campo textarea:focus, .sis-form-linea input:focus{outline:0; border-color:var(--marca); box-shadow:0 0 0 4px color-mix(in srgb, var(--marca) 20%, transparent);}
+:focus-visible{outline:0; box-shadow:var(--foco);}
+.sis-menu-item:focus-visible, .sis-buscar:focus-visible{box-shadow:var(--foco);}
+.sis-opcion, .sis-color, .sis-chip{border-radius:999px;}
+.sis-opcion{min-height:var(--e5); padding:0 var(--e3); background:var(--hoja);}
+.sis-chip{font-size:var(--t-xs); line-height:var(--l-xs); padding:var(--e1) var(--e2); font-weight:600;}
+.pill, button.pill, .redondo{border-radius:var(--r-m); background:var(--hoja); border-color:var(--vidrio-linea); box-shadow:var(--brillo), var(--sombra-1);}
+.pill{font-size:var(--t-xs); min-height:var(--e5);}
+.redondo{width:var(--e5); height:var(--e5);}
+.sis-cat, .sis-detalle, .sis-detalle-texto, .sis-error, .np-msg, .np-aviso{border-radius:var(--r-m);}
+.sis-logo{border-radius:var(--r-m); box-shadow:inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px color-mix(in srgb, var(--marca) 35%, transparent);}
 
-/* ---------- Ventanas ---------- */
-dialog.nube-panel{border-radius:var(--radius) var(--radius) 0 0;}
-body[data-modo="pc"] dialog.nube-panel{border-radius:var(--radius);}
-.np-cab{border-bottom:2px solid var(--marca); padding-bottom:6px;}
-.mn-modal-caja{border-radius:var(--radius);}
+/* ================= 4 · Vidrio en capas ================= */
+/* Capa 1: barras fijas */
+.sis-header, body[data-modo="pc"] .sis-header{
+  background:var(--vidrio-1); -webkit-backdrop-filter:var(--desenfoque-1); backdrop-filter:var(--desenfoque-1);
+  border-bottom:1px solid var(--vidrio-linea); box-shadow:var(--brillo);
+}
+body[data-modo="pc"] .sis-lateral{
+  background:var(--vidrio-1); -webkit-backdrop-filter:var(--desenfoque-1); backdrop-filter:var(--desenfoque-1);
+  border-right:1px solid var(--vidrio-linea); box-shadow:inset -1px 0 0 var(--vidrio-borde), var(--sombra-1);
+}
+body[data-modo="telefono"] .sis-menu, .sis-menu{
+  background:var(--vidrio-1); -webkit-backdrop-filter:var(--desenfoque-1); backdrop-filter:var(--desenfoque-1);
+  border-top:1px solid var(--vidrio-linea); box-shadow:var(--brillo);
+}
+body[data-modo="pc"] .sis-lateral .sis-menu{background:none; -webkit-backdrop-filter:none; backdrop-filter:none; border:0; box-shadow:none;}
+body.con-filtro-proyecto .sis-header{box-shadow:var(--brillo), inset 0 -2px 0 var(--marca);}
+/* Capa 2: lo que flota sobre la pantalla (menús, avisos, globos) */
+.sis-menu.abierto .sis-menu-extra, .sis-nuevo-menu, .sis-busqueda{
+  background:var(--vidrio-2); -webkit-backdrop-filter:var(--desenfoque-2); backdrop-filter:var(--desenfoque-2);
+  border:1px solid var(--vidrio-borde); border-radius:var(--r-l); box-shadow:var(--brillo), var(--sombra-3);
+}
+.sis-menu.abierto .sis-menu-extra .sis-menu-item, .sis-nuevo-op{border-radius:var(--r-m);}
+.sis-aviso-flotante, .sis-deshacer, .sis-tip{
+  background:rgba(28,31,35,.78); color:#FFFFFF; -webkit-backdrop-filter:var(--desenfoque-2); backdrop-filter:var(--desenfoque-2);
+  border:1px solid rgba(255,255,255,.14); border-radius:var(--r-l); box-shadow:var(--sombra-3);
+}
+/* Capa 3: ventanas */
+dialog.nube-panel, .mn-modal-caja{
+  background:var(--vidrio-3); -webkit-backdrop-filter:var(--desenfoque-2); backdrop-filter:var(--desenfoque-2);
+  border:1px solid var(--vidrio-borde); border-radius:var(--r-xl) var(--r-xl) 0 0; box-shadow:var(--brillo), var(--sombra-3);
+}
+body[data-modo="pc"] dialog.nube-panel{border-radius:var(--r-xl);}
+dialog.nube-panel::backdrop{background:rgba(18,28,32,.4); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
+.np-cab{border-bottom:1px solid var(--vidrio-linea); padding-bottom:var(--e2); font-size:var(--t-lg); line-height:var(--l-lg); font-weight:600;}
+.np-caja{border-radius:var(--r-l);}
 
-/* ---------- Tablas: cabecera en banda ---------- */
-.mn-tabla thead th, .sg-tabla thead th, .gs-tabla thead th{background:var(--banda); color:var(--banda-tinta); font-weight:600; font-size:12.5px;}
-.mn-tabla td, .sg-tabla td, .gs-tabla td{border-bottom-color:var(--borde-suave);}
+/* Navegación: el ítem activo «se enciende» */
+body[data-modo="pc"] .sis-lateral .sis-menu-item{border-radius:var(--r-m); min-height:var(--e6); transition:background .15s ease, color .15s ease;}
+body[data-modo="pc"] .sis-lateral .sis-menu-item:hover{background:color-mix(in srgb, var(--ink) 6%, transparent);}
+body[data-modo="pc"] .sis-lateral .sis-menu-item.activo{
+  background:color-mix(in srgb, var(--marca) 14%, transparent); color:var(--enlace);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--marca) 26%, transparent), 0 0 16px color-mix(in srgb, var(--marca) 16%, transparent);
+}
+.sis-menu-item.activo{color:var(--marca);}
+.sis-menu-item.activo svg{filter:drop-shadow(0 0 6px color-mix(in srgb, var(--marca) 55%, transparent));}
+.mod-equipos .eq-nav, body[data-modo="pc"] .mod-equipos .eq-nav, .sis-vistas, .cal-modos{background:var(--vidrio-linea); border-radius:var(--r-m);}
+.mod-equipos .eq-pestana, body[data-modo="pc"] .mod-equipos .eq-pestana{border-radius:var(--r-s);}
+.mod-equipos .eq-pestana.activa, body[data-modo="pc"] .mod-equipos .eq-pestana.activa, .sis-vistas button.activo, .cal-modos button.activo{background:var(--hoja); box-shadow:var(--brillo), var(--sombra-1);}
+.sis-nuevo-btn{border-radius:var(--r-m); background:linear-gradient(180deg, color-mix(in srgb, var(--marca) 88%, #FFFFFF), var(--marca)); box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 6px 16px color-mix(in srgb, var(--marca) 30%, transparent);}
 
-/* ---------- Módulo Equipos (tarjetas con sus propias clases) ---------- */
-.mod-equipos{--eq-radius:var(--radius); --eq-soft:none; --eq-line-soft:var(--borde);}
+/* ================= Tablas: cabecera clara ================= */
+.mn-tabla thead th, .sg-tabla thead th, .gs-tabla thead th{
+  background:color-mix(in srgb, var(--ink) 5%, var(--hoja)); color:var(--muted); font-weight:600; font-size:var(--t-xs); line-height:var(--l-xs);
+  letter-spacing:.05em; text-transform:uppercase; padding:var(--e2) var(--e3);
+}
+.mn-tabla td, .sg-tabla td, .gs-tabla td{border-bottom-color:var(--vidrio-linea); padding:var(--e2) var(--e3);}
+.mn-tabla tbody tr:hover, .sg-tabla tbody tr:hover, .gs-tabla tbody tr:hover{background:color-mix(in srgb, var(--marca) 6%, transparent);}
+
+/* ================= Módulo Equipos (tarjetas con sus propias clases) ================= */
+.mod-equipos{--eq-radius:var(--r-l); --eq-soft:var(--sombra-1); --eq-line-soft:var(--vidrio-linea);}
+
+/* ================= Aviso del modo práctica y de instalación ================= */
+.sis-practica{font-size:var(--t-sm); line-height:var(--l-sm); padding:var(--e1) var(--e3);}
+.sis-aviso-instalacion{-webkit-backdrop-filter:var(--desenfoque-1); backdrop-filter:var(--desenfoque-1);}
+
+@media (prefers-reduced-motion:reduce){ .sis-tarjeta, .sis-btn, a.sis-fila{transition:none;} }
+/* el aviso del modo práctica cubre todo el ancho, también sobre la barra lateral */
+body[data-modo="pc"] .sis-practica{margin-left:calc(var(--lat-w, 0px) * -1);}
+/* teléfono: persona y filtro de proyecto en una sola fila (menos alto de encabezado) */
+body[data-modo="telefono"] .sis-header{grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"marca acciones" "quien proy"; gap:var(--e2);}
+body[data-modo="telefono"] .sis-acciones-cab{justify-self:end;}
+body[data-modo="telefono"] .sis-quien .pill{min-height:var(--e6); width:100%;}
+body[data-modo="telefono"] .sis-proyecto-caja select.pill{min-height:var(--e6);}

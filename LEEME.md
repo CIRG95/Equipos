@@ -1,4 +1,8 @@
-# Sistema de trabajo — v0.29 · Terreno 0.9.3
+# Sistema de trabajo — v0.29.1 · Terreno 0.9.3
+
+## v0.29.1 (ajustes vistos en el teléfono real)
+- Encabezado del teléfono: logo a la izquierda y «+», búsqueda, avisos, nube (solo el punto de estado) y ajustes en una fila; ya no se tapan.
+- Calendario de Inicio con días de 48 px (se desliza al lado) y fecha sin cortes.
 
 ## Qué cambia en v0.29 (nuevo diseño)
 - **Jerarquía visual:** títulos 24/32 en teléfono y 32/40 en PC, cifras grandes, etiquetas pequeñas en mayúsculas, tarjeta destacada «Lo primero de hoy» en Inicio, sin banda verde en las tarjetas.

@@ -1,4 +1,13 @@
-# Sistema de trabajo — v0.28 · Terreno 0.9.3
+# Sistema de trabajo — v0.29 · Terreno 0.9.3
+
+## Qué cambia en v0.29 (nuevo diseño)
+- **Jerarquía visual:** títulos 24/32 en teléfono y 32/40 en PC, cifras grandes, etiquetas pequeñas en mayúsculas, tarjeta destacada «Lo primero de hoy» en Inicio, sin banda verde en las tarjetas.
+- **Cuadrícula de 8 puntos:** espacios 4/8/16/24/32/48/64, radios 4/8/12/16, botones y campos de 48 px. Herramienta `herramientas/normalizar-diseno.mjs` (repetible).
+- **Escala tipográfica:** 12 · 14 · 16 · 20 · 24 · 32 · 40 con interlineados 16–48.
+- **Vidrio en capas:** capa 1 barra lateral/superior/inferior, capa 2 menús y avisos, capa 3 ventanas; las tarjetas quedan casi opacas para leer bien. Sin soporte de transparencia o con «reducir transparencia» del sistema, pasan a sólidas.
+- **Luz ambiental:** degradados suaves de fondo, claro y oscuro.
+- Solo el Sistema; Terreno conserva sus estilos. Para volver atrás: restaurar `app/estilo-documento.css` de v0.28.
+
 
 ## Qué cambia en v0.28 (boletas que se leen solas)
 - **Lectura automática de la boleta** (Sistema y Terreno): al elegir la foto, el equipo la lee y llena monto, fecha, comercio y categoría **solo lo que esté vacío** (lo escrito a mano no se pisa). Aparece la foto con el texto encontrado en recuadros: eliges qué llenar (Monto, Fecha, Comercio, Nota) y **tocas las palabras en la foto**; lo leído solo queda marcado de color. Con + y − acercas la foto, con «Ver recuadros» los muestras u ocultas y «Cambiar foto» abre otra. La lectura se hace en el teléfono o computador con Tesseract (archivos propios en `vendor/ocr/`, ~10 MB; no se envía la foto a ningún lado). La primera vez baja el lector y queda guardado para usarlo sin señal. Los PDF no se leen. Con fondos muy cargados o letra borrosa puede fallar: siempre se revisa antes de guardar.

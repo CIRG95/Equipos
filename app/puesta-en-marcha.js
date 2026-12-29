@@ -12,6 +12,12 @@ import { VERSION_SISTEMA } from './version.js';
 
 // ── Novedades: lo último primero, en palabras de quien trabaja (no del código) ──
 export const NOVEDADES = [
+  { version: '0.29', titulo: 'Nuevo diseño de la plataforma', items: [
+    'Jerarquía visual: lo más importante del día va destacado, los títulos y las cifras se leen primero.',
+    'Todo medido en una cuadrícula de 8 puntos y con una escala de letras única (12 · 14 · 16 · 20 · 24 · 32 · 40).',
+    'Vidrio en capas: barra lateral y superior, menús flotantes y ventanas con distinta transparencia.',
+    'Luz ambiental suave de fondo, en modo claro y oscuro. Si el equipo no soporta transparencias, se ven sólidos.',
+  ] },
   { version: '0.28', titulo: 'Boletas que se leen solas', items: [
     'Al sacar la foto de una boleta, el teléfono sugiere monto, fecha y comercio; tú confirmas o tocas el texto que quieres usar.',
     'Respaldo semanal automático en la carpeta «Respaldos» de la nube (Jefatura y RRHH).',

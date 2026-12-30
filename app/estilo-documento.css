@@ -226,3 +226,12 @@ body[data-modo="telefono"] .sis-header{grid-template-columns:minmax(0,1fr) minma
 body[data-modo="telefono"] .sis-acciones-cab{justify-self:end;}
 body[data-modo="telefono"] .sis-quien .pill{min-height:var(--e6); width:100%;}
 body[data-modo="telefono"] .sis-proyecto-caja select.pill{min-height:var(--e6);}
+
+/* v0.29.1 · teléfono real: encabezado en una fila sin solaparse, calendario legible, fecha sin cortes */
+.nw{white-space:nowrap;}
+body[data-modo="telefono"] .sis-header{grid-template-columns:auto minmax(0,1fr); grid-template-areas:"marca acciones" "quien proy";}
+body[data-modo="telefono"] .sis-marca > div:last-child{display:none;}
+body[data-modo="telefono"] .sis-acciones-cab{justify-content:flex-end; gap:var(--e1); min-width:0;}
+body[data-modo="telefono"] .sis-acciones-cab > *{flex:none;}
+body[data-modo="telefono"] .pill-nube:not([hidden]){font-size:0; width:48px; min-width:48px; padding:0; justify-content:center; display:inline-flex; align-items:center;}
+body[data-modo="telefono"] .pill-nube:not([hidden])::before{margin:0; width:12px; height:12px;}

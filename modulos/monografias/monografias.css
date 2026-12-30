@@ -176,7 +176,7 @@ button.mn-dato small{display:flex; justify-content:space-between; gap:8px;}
 .mn-mp-aviso{font-size:14px; font-weight:600;}
 .mn-mp-aviso.mal{color:#8A3410;} .mn-mp-aviso.bien{color:var(--ok);}
 .mn-mp-aviso .sis-btn{align-self:flex-start; margin-top:4px; font-weight:600;}
-.mn-mp-mapa{position:relative; flex:1 1 auto; min-height:128px; border-radius:8px; overflow:hidden; background:#7A6F52;}
+.mn-mp-mapa{position:relative; flex:1 1 auto; min-height:280px; border-radius:8px; overflow:hidden; background:#7A6F52;}
 .mn-mp-leaflet{position:absolute; inset:0;}
 .mn-mp-capa{position:absolute; left:0; top:0; pointer-events:none; z-index:450;}
 .mn-mp-marco{position:absolute; z-index:440; border:2px dashed #fff; box-shadow:0 0 0 2400px rgba(15,17,20,.45); pointer-events:none; box-sizing:border-box;}

@@ -81,7 +81,7 @@ export async function inicio(ctx) {
   const activos = proyectos.filter(p => p.id !== OFICINA_ID && p.estado !== 'cerrado');
   const saludo = `<div class="sis-saludo">
       <h1>${yo ? `Hola, ${esc(yo.nombre.split(' ')[0])}` : 'Inicio'}</h1>
-      <span class="sis-tenue">${ROLES[ctx.rol]} · Sistema v${VERSION_SISTEMA} · ${fechaLegible(hoyISO())}</span>
+      <span class="sis-tenue">${ROLES[ctx.rol]} · <span class="nw">Sistema v${VERSION_SISTEMA}</span> · <span class="nw">${fechaLegible(hoyISO())}</span></span>
     </div>`;
 
   if (ctx.rol === 'rrhh') {

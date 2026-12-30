@@ -12,6 +12,10 @@ import { VERSION_SISTEMA } from './version.js';
 
 // ── Novedades: lo último primero, en palabras de quien trabaja (no del código) ──
 export const NOVEDADES = [
+  { version: '0.29.2', titulo: 'Mapas y tablas corregidos', items: [
+    'Los mapas (Planificación, Vuelos, Monografías) y la foto del gasto recuperan su altura: el rediseño los había achatado.',
+    'En Planificación, si falta la tabla de tiempos de ocupación GNSS, se avisa con un enlace a Configuración en vez de mostrar «[tabla de tiempos]».',
+  ] },
   { version: '0.29.1', titulo: 'Ajustes del diseño en el teléfono', items: [
     'Encabezado ordenado: el logo, «+», búsqueda, avisos, nube (solo el punto de estado) y ajustes caben en una fila sin taparse.',
     'El calendario de Inicio se lee completo (se desliza hacia el lado) y la fecha ya no se parte.',

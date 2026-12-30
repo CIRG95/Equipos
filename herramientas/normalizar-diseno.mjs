@@ -10,7 +10,7 @@ const ARCHIVOS = ['app/sistema.css', 'modulos/equipos/equipos.css', 'modulos/vue
 
 const cercano = (n, lista) => lista.reduce((m, x) => (Math.abs(x - n) < Math.abs(m - n) || (Math.abs(x - n) === Math.abs(m - n) && x > m) ? x : m), lista[0]);
 const ESPACIO = [0, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 96, 112, 128];
-export const espacio = n => (n <= 2 ? n : cercano(n, ESPACIO));
+export const espacio = n => (n <= 2 ? n : n > 128 ? n : cercano(n, ESPACIO)); // más de 128: alturas de mapas y paneles, se dejan como están
 export const radio = n => (n <= 2 ? n : n >= 99 ? n : n <= 5 ? 4 : n <= 9 ? 8 : n <= 13 ? 12 : 16);
 export const letra = n => cercano(n, [12, 14, 16, 20, 24, 32, 40]);
 

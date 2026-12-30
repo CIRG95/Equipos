@@ -325,7 +325,7 @@ body[data-modo="telefono"] .sis-vincular-cuerpo{grid-template-columns:1fr;}
 .cal-venc{background:#FBEAEA; color:#8F1D17;} .cal-aus{background:#EEE9F7; color:#4B3480;}
 .cal-mas{border:0; background:none; color:var(--enlace); font:inherit; font-size:12px; text-align:left; padding:0 4px; cursor:pointer;}
 .cal-semana{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px;}
-.cal-col{background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px; min-height:128px; display:flex; flex-direction:column; gap:4px; min-width:0;}
+.cal-col{background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px; min-height:280px; display:flex; flex-direction:column; gap:4px; min-width:0;}
 .cal-col.hoy{border-color:var(--marca); box-shadow:inset 0 3px 0 var(--marca);}
 .cal-col-cab{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px;} .cal-col-cab b{color:var(--ink); font-size:16px;}
 .cal-col .cal-ev{white-space:normal;}
@@ -432,7 +432,7 @@ body[data-modo="pc"] .sis-mandantes{flex-direction:column;}
 .sis-busqueda{position:fixed; z-index:60; top:0; right:0; bottom:0; width:100%; background:var(--surface); display:flex; flex-direction:column; gap:8px;
   padding:14px 16px calc(14px + env(safe-area-inset-bottom)); padding-top:max(14px, env(safe-area-inset-top)); overflow:hidden;}
 body[data-modo="pc"] .sis-busqueda{width:340px; top:var(--alto-cabecera, 118px); border-left:1px solid var(--borde); box-shadow:-8px 0 24px rgba(28,31,35,.06); z-index:39; padding-top:16px;}
-body[data-modo="pc"].con-busqueda #sis-contenido{margin-right:128px; max-width:none;}
+body[data-modo="pc"].con-busqueda #sis-contenido{margin-right:340px; max-width:none;}
 body[data-modo="pc"].con-busqueda .sis-header{padding-right:32px;}
 .bus-cab{display:flex; justify-content:space-between; gap:8px; align-items:flex-start;}
 .bus-titulo{display:block; font-size:16px;} .bus-ayuda{display:block; color:var(--muted); font-size:12px; line-height:1.35; margin-top:2px;}

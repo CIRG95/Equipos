@@ -11,6 +11,7 @@ for f in app/*.js compartido/*.js modulos/*/*.js; do
   cp "$f" /tmp/_chk.mjs && node --check /tmp/_chk.mjs || { echo "Error de sintaxis en $f"; exit 1; }
 done
 node herramientas/generar-tema-oscuro.mjs
+node herramientas/politica-seguridad.mjs
 node --test pruebas/*.test.mjs > /tmp/_pruebas.txt 2>&1 || { cat /tmp/_pruebas.txt; echo "Fallaron pruebas: no se arma."; exit 1; }
 grep -E "^# (pass|fail)" /tmp/_pruebas.txt
 # v0.11.4: sin espacios ni comentarios. v0.21.1: también acorta las variables internas (--minify), pero

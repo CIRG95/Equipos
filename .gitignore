@@ -1,0 +1,12 @@
+# Nunca subir secretos ni archivos locales
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+service-account*.json
+credentials*.json
+node_modules/
+.DS_Store
+*.log

@@ -12,6 +12,10 @@ import { VERSION_SISTEMA } from './version.js';
 
 // ── Novedades: lo último primero, en palabras de quien trabaja (no del código) ──
 export const NOVEDADES = [
+  { version: '0.29.3', titulo: 'Seguridad', items: [
+    'Política de seguridad de contenido en el Sistema y en Terreno: solo se ejecutan los scripts propios y el de Google para conectar la nube.',
+    'Importar planillas Excel: límite de 15 MB. Nuevo .gitignore y pruebas que vigilan que no se suban claves.',
+  ] },
   { version: '0.29.2', titulo: 'Mapas y tablas corregidos', items: [
     'Los mapas (Planificación, Vuelos, Monografías) y la foto del gasto recuperan su altura: el rediseño los había achatado.',
     'En Planificación, si falta la tabla de tiempos de ocupación GNSS, se avisa con un enlace a Configuración en vez de mostrar «[tabla de tiempos]».',

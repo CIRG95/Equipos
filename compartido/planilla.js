@@ -38,6 +38,8 @@ export async function leerArchivoTabla(archivo, nombreHoja = null) {
   if (nombre.endsWith('.csv') || nombre.endsWith('.txt')) {
     return { hojas: ['CSV'], hoja: 'CSV', filas: leerCSV(await archivo.text()) };
   }
+  // La biblioteca de planillas incluida es la 0.18.5, con fallas conocidas al leer archivos manipulados: se limita el tamaño y solo se leen archivos propios.
+  if (archivo.size > 15 * 1024 * 1024) throw new Error('El archivo pesa más de 15 MB. Divídelo o expórtalo como CSV.');
   if (!globalThis.XLSX) await cargarScript(urlSheetJS);
   const libro = XLSX.read(await archivo.arrayBuffer(), { type: 'array', cellDates: true });
   const hoja = nombreHoja && libro.SheetNames.includes(nombreHoja) ? nombreHoja : libro.SheetNames[0];

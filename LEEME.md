@@ -1,4 +1,13 @@
-# Sistema de trabajo — v0.29.1 · Terreno 0.9.3
+# Sistema de trabajo — v0.29.3 · Terreno 0.9.3
+
+## v0.29.3 · seguridad
+- `herramientas/politica-seguridad.mjs` (lo corre `construir.sh`) escribe en `index.html` y `terreno/index.html` la política de seguridad de contenido y la de referente. Los scripts en línea se autorizan por huella.
+- `.gitignore` bloquea `.env`, llaves y credenciales. `pruebas/seguridad.test.mjs` vigila la política y que no haya claves en el código.
+- Importar planillas Excel: máximo 15 MB.
+- Informe completo en el Project: `sistema/auditoria-seguridad-2026-12-31.md`.
+
+## v0.29.2
+- Mapas y foto del gasto recuperan su altura; aviso cuando falta la tabla de tiempos GNSS.
 
 ## v0.29.1 (ajustes vistos en el teléfono real)
 - Encabezado del teléfono: logo a la izquierda y «+», búsqueda, avisos, nube (solo el punto de estado) y ajustes en una fila; ya no se tapan.
